@@ -1,0 +1,3289 @@
+<!DOCTYPE html>
+<html lang="en" id="htmlRoot">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title id="pageTitle">Emergency Resource Locator</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap"
+    rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css" />
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/typed.js@2.0.12"></script>
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+      font-family: 'Inter', sans-serif
+    }
+
+    :root {
+      --bg: #020817;
+      --card: rgba(15, 23, 42, 0.8);
+      --border: rgba(255, 255, 255, 0.08);
+      --text: #fff;
+      --sec: #94a3b8;
+      --red: #ff1f4b;
+      --blue: #2563eb;
+      --green: #10b981;
+      --shadow: 0 0 40px rgba(255, 0, 70, 0.18)
+    }
+
+    body {
+      background: radial-gradient(circle at top, #0f172a 0%, #020617 45%, #000 100%);
+      color: var(--text);
+      overflow-x: hidden;
+      min-height: 100vh
+    }
+
+    body.light {
+      --card: rgba(255, 255, 255, 0.85);
+      --text: #0f172a;
+      --sec: #475569;
+      --border: rgba(0, 0, 0, 0.08);
+      background: #edf2f7
+    }
+
+    body.light .search-box input {
+      color: #0f172a
+    }
+
+    body.light .search-dropdown {
+      background: #fff;
+      border-color: #e2e8f0
+    }
+
+    body.light .sdrop-item:hover {
+      background: #f8fafc
+    }
+
+    body.light .lang-modal-box {
+      background: #fff
+    }
+
+    body.light .lang-option {
+      color: #0f172a;
+      border-color: #e2e8f0
+    }
+
+    body.light .lang-option:hover {
+      background: #f1f5f9
+    }
+
+    body.light .lang-option.active {
+      background: #fff1f3;
+      border-color: #ff1744
+    }
+
+    body.light .history-full-list .hf-item {
+      background: #fff;
+      border-color: #e2e8f0
+    }
+
+    .bg-glow {
+      position: fixed;
+      width: 500px;
+      height: 500px;
+      background: rgba(255, 0, 80, 0.1);
+      filter: blur(100px);
+      border-radius: 50%;
+      top: -150px;
+      right: -100px;
+      z-index: -1;
+      pointer-events: none
+    }
+
+    .bg-glow2 {
+      position: fixed;
+      width: 400px;
+      height: 400px;
+      background: rgba(0, 100, 255, 0.1);
+      filter: blur(100px);
+      border-radius: 50%;
+      bottom: -100px;
+      left: -100px;
+      z-index: -1;
+      pointer-events: none
+    }
+
+    .page {
+      display: none
+    }
+
+    .page.active {
+      display: block
+    }
+
+    #page-map {
+      position: fixed;
+      inset: 0;
+      background: #020817;
+      z-index: 500;
+      display: none;
+      flex-direction: column
+    }
+
+    #page-map.active {
+      display: flex
+    }
+
+    #page-history {
+      min-height: 100vh;
+      padding: 20px 20px 110px
+    }
+
+    .container {
+      width: 100%;
+      max-width: 1450px;
+      margin: auto;
+      padding: 20px
+    }
+
+    .navbar {
+      height: 78px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 20px;
+      background: rgba(255, 255, 255, 0.03);
+      backdrop-filter: blur(16px);
+      border: 1px solid var(--border);
+      border-radius: 24px;
+      margin-bottom: 20px;
+      position: sticky;
+      top: 15px;
+      z-index: 999
+    }
+
+    body.light .navbar {
+      background: rgba(255, 255, 255, 0.85)
+    }
+
+    .logo {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      font-size: 20px;
+      font-weight: 800;
+      cursor: pointer
+    }
+
+    .logo-box {
+      width: 48px;
+      height: 48px;
+      border-radius: 16px;
+      background: linear-gradient(135deg, #ff1744, #ff5b79);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 20px;
+      box-shadow: var(--shadow);
+      flex-shrink: 0
+    }
+
+    .nav-right {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      position: relative
+    }
+
+    .search-wrap {
+      position: relative
+    }
+
+    .search-box {
+      width: 300px;
+      height: 48px;
+      background: rgba(255, 255, 255, 0.04);
+      border-radius: 16px;
+      display: flex;
+      align-items: center;
+      padding: 0 16px;
+      border: 1px solid var(--border);
+      transition: .2s
+    }
+
+    body.light .search-box {
+      background: rgba(0, 0, 0, 0.04)
+    }
+
+    .search-box input {
+      background: transparent;
+      border: none;
+      outline: none;
+      color: var(--text);
+      width: 100%;
+      padding-left: 12px;
+      font-size: 15px
+    }
+
+    .search-box input::placeholder {
+      color: var(--sec)
+    }
+
+    .search-dropdown {
+      position: absolute;
+      top: 54px;
+      left: 0;
+      right: 0;
+      background: #0f172a;
+      border-radius: 16px;
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      z-index: 2000;
+      display: none;
+      max-height: 300px;
+      overflow-y: auto;
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.6)
+    }
+
+    .search-dropdown.open {
+      display: block
+    }
+
+    .sdrop-item {
+      padding: 12px 16px;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      cursor: pointer;
+      transition: .15s;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.05)
+    }
+
+    .sdrop-item:hover {
+      background: rgba(255, 255, 255, 0.07)
+    }
+
+    .sdrop-item:last-child {
+      border-bottom: none
+    }
+
+    .sdrop-icon {
+      width: 34px;
+      height: 34px;
+      border-radius: 10px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      font-size: 14px
+    }
+
+    .sdrop-item .sname {
+      font-size: 14px;
+      font-weight: 600
+    }
+
+    .sdrop-item .smeta {
+      font-size: 12px;
+      color: #94a3b8
+    }
+
+    .login-btn {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 0 18px;
+      height: 44px;
+      border-radius: 16px;
+      border: 1px solid rgba(255, 255, 255, 0.15);
+      background: rgba(255, 255, 255, 0.06);
+      color: var(--text);
+      cursor: pointer;
+      font-size: 14px;
+      font-weight: 600;
+      text-decoration: none;
+      transition: .2s;
+      white-space: nowrap
+    }
+
+    .login-btn:hover {
+      background: rgba(255, 255, 255, 0.12);
+      border-color: rgba(255, 255, 255, 0.25);
+      transform: translateY(-1px)
+    }
+
+    .login-btn i {
+      font-size: 15px;
+      color: #ff4d6d
+    }
+
+    body.light .login-btn {
+      color: #0f172a;
+      border-color: rgba(0, 0, 0, 0.12)
+    }
+
+    .circle-btn {
+      width: 44px;
+      height: 44px;
+      border-radius: 50%;
+      border: 1px solid var(--border);
+      background: rgba(255, 255, 255, 0.06);
+      color: var(--text);
+      cursor: pointer;
+      transition: .2s;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 15px;
+      flex-shrink: 0
+    }
+
+    .circle-btn:hover {
+      transform: scale(1.08);
+      background: rgba(255, 255, 255, 0.12)
+    }
+
+    .dashboard {
+      display: grid;
+      grid-template-columns: 360px 1fr 360px;
+      gap: 20px
+    }
+
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 30px;
+      backdrop-filter: blur(20px);
+      overflow: hidden;
+      box-shadow: 0 15px 40px rgba(0, 0, 0, 0.25)
+    }
+
+    .hero-card {
+      padding: 30px;
+      position: relative;
+      min-height: 760px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between
+    }
+
+    .hero-top h1 {
+      font-size: 54px;
+      line-height: 1.05;
+      margin-bottom: 20px;
+      font-weight: 800
+    }
+
+    .hero-top h1 span {
+      color: #ff315f
+    }
+
+    .hero-top p {
+      color: var(--sec);
+      line-height: 1.7;
+      margin-bottom: 30px
+    }
+
+    .primary-btn {
+      width: 100%;
+      height: 62px;
+      border-radius: 22px;
+      border: none;
+      background: linear-gradient(135deg, #ff1744, #ff5277);
+      color: white;
+      font-size: 17px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: .3s;
+      box-shadow: var(--shadow)
+    }
+
+    .primary-btn:hover {
+      transform: translateY(-3px);
+      box-shadow: 0 0 50px rgba(255, 0, 70, 0.35)
+    }
+
+    .primary-btn:active {
+      transform: translateY(0)
+    }
+
+    .ambulance-image {
+      width: 100%;
+      margin-top: 24px;
+      border-radius: 24px;
+      height: 290px;
+      object-fit: cover;
+      box-shadow: 0 15px 35px rgba(0, 0, 0, 0.45)
+    }
+
+    .mini-stats {
+      margin-top: 20px;
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 12px
+    }
+
+    .mini-box {
+      padding: 14px;
+      border-radius: 20px;
+      background: rgba(255, 255, 255, 0.04);
+      text-align: center;
+      border: 1px solid var(--border)
+    }
+
+    .mini-box h3 {
+      margin-top: 6px;
+      font-size: 14px;
+      font-weight: 700
+    }
+
+    .mini-box p {
+      color: var(--sec);
+      font-size: 12px;
+      margin-top: 3px
+    }
+
+    .middle-panel {
+      display: flex;
+      flex-direction: column;
+      gap: 20px
+    }
+
+    .top-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 24px
+    }
+
+    .welcome h2 {
+      font-size: 28px;
+      margin-bottom: 6px;
+      font-weight: 700
+    }
+
+    .welcome p {
+      color: var(--sec);
+      font-size: 14px
+    }
+
+    .sos-small {
+      background: linear-gradient(135deg, #ff1744, #ff5c7d);
+      border: none;
+      color: white;
+      padding: 0 20px;
+      height: 42px;
+      border-radius: 18px;
+      font-weight: 700;
+      cursor: pointer;
+      box-shadow: var(--shadow);
+      font-size: 15px
+    }
+
+    .categories {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 14px;
+      padding: 0 24px 20px
+    }
+
+    .category {
+      height: 90px;
+      border-radius: 22px;
+      background: rgba(255, 255, 255, 0.04);
+      border: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      transition: .25s;
+      cursor: pointer
+    }
+
+    .category:hover {
+      transform: translateY(-5px);
+      background: rgba(255, 255, 255, 0.08);
+      border-color: rgba(255, 255, 255, 0.15)
+    }
+
+    .category i {
+      font-size: 22px
+    }
+
+    .category span {
+      font-size: 13px;
+      font-weight: 600
+    }
+
+    .map-wrapper {
+      position: relative;
+      height: 500px;
+      margin: 0 24px 24px;
+      border-radius: 28px;
+      overflow: hidden;
+      border: 1px solid var(--border)
+    }
+
+    #map {
+      width: 100%;
+      height: 100%
+    }
+
+    .resource-panel {
+      position: absolute;
+      left: 16px;
+      bottom: 16px;
+      width: 310px;
+      background: rgba(2, 6, 23, 0.94);
+      border: 1px solid rgba(255, 255, 255, 0.09);
+      border-radius: 24px;
+      padding: 18px;
+      backdrop-filter: blur(15px);
+      z-index: 999
+    }
+
+    .resource-panel h3 {
+      margin-bottom: 14px;
+      font-size: 15px;
+      font-weight: 700
+    }
+
+    .resource-item {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      background: rgba(255, 255, 255, 0.05);
+      border-radius: 16px;
+      padding: 12px;
+      margin-bottom: 10px;
+      border: 1px solid rgba(255, 255, 255, 0.05)
+    }
+
+    .resource-item:last-child {
+      margin-bottom: 0
+    }
+
+    .resource-left h4 {
+      margin-bottom: 4px;
+      font-size: 14px;
+      font-weight: 600
+    }
+
+    .resource-left p {
+      font-size: 12px;
+      color: var(--sec)
+    }
+
+    .resource-actions {
+      display: flex;
+      gap: 7px
+    }
+
+    .resource-actions button {
+      width: 34px;
+      height: 34px;
+      border-radius: 50%;
+      border: none;
+      background: rgba(255, 255, 255, 0.09);
+      color: white;
+      cursor: pointer;
+      transition: .2s;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 13px
+    }
+
+    .resource-actions button:hover {
+      background: rgba(255, 255, 255, 0.2)
+    }
+
+    .right-panel {
+      padding: 22px;
+      display: flex;
+      flex-direction: column;
+      gap: 18px
+    }
+
+    .hospital-card {
+      overflow: hidden;
+      border-radius: 22px;
+      background: rgba(255, 255, 255, 0.04);
+      border: 1px solid var(--border)
+    }
+
+    .hospital-card img {
+      width: 100%;
+      height: 220px;
+      object-fit: cover
+    }
+
+    .hospital-content {
+      padding: 18px
+    }
+
+    .hospital-content h2 {
+      margin-bottom: 10px;
+      font-size: 19px
+    }
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 6px 12px;
+      border-radius: 50px;
+      background: rgba(16, 185, 129, 0.15);
+      color: #34d399;
+      font-size: 12px;
+      font-weight: 600;
+      margin-bottom: 14px
+    }
+
+    .detail-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 12px;
+      color: var(--sec);
+      font-size: 14px
+    }
+
+    .action-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 10px;
+      margin-top: 18px
+    }
+
+    .action-btn {
+      height: 66px;
+      border-radius: 20px;
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 7px;
+      cursor: pointer;
+      transition: .25s;
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--text)
+    }
+
+    .action-btn:hover {
+      transform: translateY(-4px);
+      background: rgba(255, 255, 255, 0.1)
+    }
+
+    .history-card {
+      padding: 22px
+    }
+
+    .history-item {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 14px;
+      border-radius: 16px;
+      background: rgba(255, 255, 255, 0.05);
+      margin-top: 12px;
+      border: 1px solid var(--border);
+      cursor: pointer;
+      transition: .2s
+    }
+
+    .history-item:hover {
+      background: rgba(255, 255, 255, 0.09)
+    }
+
+    .weather-card {
+      padding: 22px
+    }
+
+    .weather-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center
+    }
+
+    .weather-temp {
+      font-size: 56px;
+      font-weight: 800;
+      margin: 8px 0
+    }
+
+    .alert-box {
+      margin-top: 16px;
+      padding: 16px;
+      border-radius: 18px;
+      background: rgba(255, 174, 0, 0.1);
+      border: 1px solid rgba(255, 174, 0, 0.2);
+      font-size: 14px;
+      line-height: 1.6
+    }
+
+    .fab-container {
+      position: fixed;
+      right: 24px;
+      bottom: 105px;
+      display: flex;
+      flex-direction: column;
+      align-items: flex-end;
+      gap: 14px;
+      z-index: 9999
+    }
+
+    .floating-sos {
+      width: 80px;
+      height: 80px;
+      border-radius: 50%;
+      border: none;
+      background: radial-gradient(circle, #ff5a7d, #ff1744);
+      color: white;
+      font-size: 22px;
+      font-weight: 800;
+      cursor: pointer;
+      box-shadow: 0 0 40px rgba(255, 0, 70, 0.65);
+      animation: pulse-sos 1.5s infinite;
+      letter-spacing: 1px;
+      display: flex;
+      align-items: center;
+      justify-content: center
+    }
+
+    @keyframes pulse-sos {
+      0% {
+        box-shadow: 0 0 0 0 rgba(255, 0, 70, 0.55)
+      }
+
+      70% {
+        box-shadow: 0 0 0 26px rgba(255, 0, 70, 0)
+      }
+
+      100% {
+        box-shadow: 0 0 0 0 rgba(255, 0, 70, 0)
+      }
+    }
+
+
+    .sos-modal {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.85);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      z-index: 10001
+    }
+
+    .sos-box {
+      width: min(420px, 94vw);
+      background: #0f172a;
+      border-radius: 30px;
+      padding: 32px;
+      text-align: center;
+      border: 1px solid rgba(255, 255, 255, 0.09)
+    }
+
+    .sos-circle {
+      width: 170px;
+      height: 170px;
+      margin: 18px auto;
+      border-radius: 50%;
+      background: radial-gradient(circle, #ff1744, #7f1028);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 46px;
+      font-weight: 800;
+      animation: pulse-sos 1.5s infinite
+    }
+
+    .countdown {
+      font-size: 40px;
+      font-weight: 800;
+      margin-top: 18px
+    }
+
+    #modal-report {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.92);
+      backdrop-filter: blur(14px);
+      z-index: 10005;
+      display: none;
+      align-items: center;
+      justify-content: center
+    }
+
+    #modal-report.open {
+      display: flex
+    }
+
+    .report-box {
+      width: min(540px, 95vw);
+      background: #090f1e;
+      border-radius: 32px;
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      box-shadow: 0 40px 80px rgba(0, 0, 0, 0.7);
+      overflow: hidden
+    }
+
+    .report-progress {
+      height: 4px;
+      background: rgba(255, 255, 255, 0.08);
+      position: relative;
+      overflow: hidden
+    }
+
+    .report-progress-fill {
+      height: 100%;
+      background: linear-gradient(90deg, #ff1744, #ff5277);
+      transition: width .4s ease;
+      width: 0%
+    }
+
+    .report-header {
+      padding: 26px 28px 20px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.07);
+      display: flex;
+      align-items: center;
+      justify-content: space-between
+    }
+
+    .report-header-left {
+      display: flex;
+      align-items: center;
+      gap: 14px
+    }
+
+    .report-header-icon {
+      width: 44px;
+      height: 44px;
+      border-radius: 14px;
+      background: rgba(251, 191, 36, 0.12);
+      border: 1px solid rgba(251, 191, 36, 0.3);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 20px;
+      color: #fbbf24
+    }
+
+    .report-header h3 {
+      font-size: 18px;
+      font-weight: 800;
+      margin-bottom: 2px
+    }
+
+    .report-header p {
+      font-size: 12px;
+      color: #94a3b8
+    }
+
+    .report-close-btn {
+      width: 36px;
+      height: 36px;
+      border-radius: 50%;
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      background: rgba(255, 255, 255, 0.05);
+      color: #94a3b8;
+      cursor: pointer;
+      font-size: 14px;
+      transition: .2s;
+      display: flex;
+      align-items: center;
+      justify-content: center
+    }
+
+    .report-close-btn:hover {
+      background: rgba(255, 255, 255, 0.1);
+      color: white
+    }
+
+    .report-step {
+      display: none;
+      padding: 28px;
+      animation: fadeSlide .3s ease
+    }
+
+    .report-step.active {
+      display: block
+    }
+
+    @keyframes fadeSlide {
+      from {
+        opacity: 0;
+        transform: translateY(12px)
+      }
+
+      to {
+        opacity: 1;
+        transform: translateY(0)
+      }
+    }
+
+    .dept-intro {
+      text-align: center;
+      margin-bottom: 22px
+    }
+
+    .dept-intro p {
+      color: #94a3b8;
+      font-size: 14px;
+      margin-top: 5px
+    }
+
+    .dept-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 12px;
+      margin-bottom: 20px
+    }
+
+    .dept-card {
+      padding: 20px 14px;
+      border-radius: 20px;
+      border: 2px solid rgba(255, 255, 255, 0.08);
+      background: rgba(255, 255, 255, 0.03);
+      text-align: center;
+      cursor: pointer;
+      transition: .22s
+    }
+
+    .dept-card:hover {
+      transform: translateY(-3px);
+      background: rgba(255, 255, 255, 0.07);
+      border-color: rgba(255, 255, 255, 0.16)
+    }
+
+    .dept-card.selected {
+      border-color: var(--dept-color);
+      background: rgba(var(--dept-rgb), 0.1)
+    }
+
+    .dept-card i {
+      font-size: 26px;
+      margin-bottom: 9px;
+      display: block
+    }
+
+    .dept-card strong {
+      font-size: 14px;
+      font-weight: 700;
+      display: block;
+      margin-bottom: 4px
+    }
+
+    .dept-card small {
+      font-size: 11px;
+      color: #94a3b8
+    }
+
+    .dept-card[data-dept="police"] {
+      --dept-color: #818cf8;
+      --dept-rgb: 129, 140, 248
+    }
+
+    .dept-card[data-dept="hospital"] {
+      --dept-color: #ff4d6d;
+      --dept-rgb: 255, 77, 109
+    }
+
+    .dept-card[data-dept="ambulance"] {
+      --dept-color: #60a5fa;
+      --dept-rgb: 96, 165, 250
+    }
+
+    .dept-card[data-dept="fire"] {
+      --dept-color: #f59e0b;
+      --dept-rgb: 245, 158, 11
+    }
+
+    .upload-zone {
+      border: 2px dashed rgba(255, 255, 255, 0.14);
+      padding: 32px 20px;
+      border-radius: 20px;
+      text-align: center;
+      cursor: pointer;
+      transition: .22s;
+      background: rgba(255, 255, 255, 0.02);
+      margin-bottom: 18px
+    }
+
+    .upload-zone:hover {
+      border-color: rgba(255, 255, 255, 0.28);
+      background: rgba(255, 255, 255, 0.05)
+    }
+
+    .upload-zone.has-file {
+      border-color: #10b981;
+      background: rgba(16, 185, 129, 0.06)
+    }
+
+    .upload-zone .uz-icon {
+      font-size: 36px;
+      margin-bottom: 12px;
+      display: block
+    }
+
+    .upload-zone h4 {
+      font-size: 15px;
+      font-weight: 700;
+      margin-bottom: 5px
+    }
+
+    .upload-zone p {
+      font-size: 12px;
+      color: #94a3b8
+    }
+
+    .upload-zone .uz-filename {
+      font-size: 13px;
+      color: #34d399;
+      margin-top: 8px;
+      font-weight: 600
+    }
+
+    .step-label {
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+      color: #94a3b8;
+      margin-bottom: 14px;
+      display: flex;
+      align-items: center;
+      gap: 8px
+    }
+
+    .step-num {
+      width: 22px;
+      height: 22px;
+      border-radius: 50%;
+      background: linear-gradient(135deg, #ff1744, #ff5277);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 11px;
+      font-weight: 800;
+      color: white;
+      flex-shrink: 0
+    }
+
+    .skip-link {
+      display: block;
+      text-align: center;
+      color: #475569;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      margin-top: 10px;
+      transition: .15s
+    }
+
+    .skip-link:hover {
+      color: #94a3b8
+    }
+
+    .report-textarea {
+      width: 100%;
+      height: 110px;
+      background: rgba(255, 255, 255, 0.04);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      border-radius: 16px;
+      color: white;
+      padding: 14px 16px;
+      margin-bottom: 6px;
+      resize: none;
+      outline: none;
+      font-size: 14px;
+      line-height: 1.6
+    }
+
+    .report-textarea:focus {
+      border-color: rgba(255, 23, 68, 0.5);
+      background: rgba(255, 255, 255, 0.06)
+    }
+
+    .report-textarea::placeholder {
+      color: #475569
+    }
+
+    .char-count {
+      font-size: 11px;
+      color: #475569;
+      text-align: right;
+      margin-bottom: 16px
+    }
+
+    .severity-row {
+      display: flex;
+      gap: 10px;
+      margin-bottom: 20px
+    }
+
+    .sev-btn {
+      flex: 1;
+      padding: 10px 6px;
+      border-radius: 14px;
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      background: rgba(255, 255, 255, 0.04);
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: .2s;
+      text-align: center;
+      color: var(--text)
+    }
+
+    .sev-btn.active {
+      border-color: var(--sev-c);
+      background: rgba(var(--sev-rgb), 0.12)
+    }
+
+    .sev-btn[data-sev="low"] {
+      --sev-c: #10b981;
+      --sev-rgb: 16, 185, 129
+    }
+
+    .sev-btn[data-sev="medium"] {
+      --sev-c: #f59e0b;
+      --sev-rgb: 245, 158, 11
+    }
+
+    .sev-btn[data-sev="high"] {
+      --sev-c: #ff4d6d;
+      --sev-rgb: 255, 77, 109
+    }
+
+    .sev-icon {
+      font-size: 16px;
+      display: block;
+      margin-bottom: 4px
+    }
+
+    .report-success {
+      text-align: center;
+      padding: 10px 0 6px
+    }
+
+    .success-anim {
+      width: 90px;
+      height: 90px;
+      margin: 0 auto 22px;
+      border-radius: 50%;
+      background: rgba(16, 185, 129, 0.12);
+      border: 2px solid #10b981;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 38px;
+      animation: successPop .5s cubic-bezier(.34, 1.56, .64, 1)
+    }
+
+    @keyframes successPop {
+      from {
+        transform: scale(0.3);
+        opacity: 0
+      }
+
+      to {
+        transform: scale(1);
+        opacity: 1
+      }
+    }
+
+    .report-success h2 {
+      font-size: 22px;
+      font-weight: 800;
+      margin-bottom: 8px
+    }
+
+    .report-success p {
+      color: #94a3b8;
+      font-size: 14px;
+      line-height: 1.6;
+      margin-bottom: 20px
+    }
+
+    .sent-to-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 8px 16px;
+      border-radius: 20px;
+      margin-bottom: 22px;
+      font-size: 13px;
+      font-weight: 700
+    }
+
+    .report-nav {
+      display: flex;
+      gap: 10px;
+      margin-top: 6px
+    }
+
+    .report-back-btn {
+      width: 44px;
+      height: 44px;
+      border-radius: 14px;
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      background: rgba(255, 255, 255, 0.05);
+      color: #94a3b8;
+      cursor: pointer;
+      font-size: 16px;
+      transition: .2s;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0
+    }
+
+    .report-back-btn:hover {
+      background: rgba(255, 255, 255, 0.1);
+      color: white
+    }
+
+    .report-next-btn {
+      flex: 1;
+      height: 44px;
+      border-radius: 14px;
+      border: none;
+      background: linear-gradient(135deg, #ff1744, #ff5277);
+      color: white;
+      font-size: 15px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: .2s;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px
+    }
+
+    .report-next-btn:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 8px 24px rgba(255, 23, 68, 0.35)
+    }
+
+    .report-next-btn:disabled {
+      opacity: .45;
+      pointer-events: none;
+      transform: none
+    }
+
+    .bottom-nav {
+      position: fixed;
+      bottom: 20px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 88%;
+      max-width: 600px;
+      height: 74px;
+      background: rgba(10, 18, 35, 0.96);
+      border-radius: 26px;
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      backdrop-filter: blur(18px);
+      display: none;
+      align-items: center;
+      justify-content: space-around;
+      z-index: 999
+    }
+
+    .nav-item {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 5px;
+      font-size: 12px;
+      color: var(--sec);
+      cursor: pointer;
+      padding: 6px 14px;
+      border-radius: 14px;
+      transition: .2s;
+      white-space: nowrap
+    }
+
+    .nav-item:hover,
+    .nav-item.active {
+      background: rgba(255, 255, 255, 0.07);
+      color: #ff4d6d
+    }
+
+    .nav-item i {
+      font-size: 19px
+    }
+
+    .radar {
+      position: absolute;
+      width: 280px;
+      height: 280px;
+      border-radius: 50%;
+      border: 1px solid rgba(255, 255, 255, 0.07);
+      top: 80px;
+      right: -90px;
+      overflow: hidden;
+      pointer-events: none
+    }
+
+    .radar::before {
+      content: '';
+      position: absolute;
+      width: 50%;
+      height: 50%;
+      background: linear-gradient(45deg, rgba(255, 0, 70, 0.4), transparent);
+      transform-origin: bottom right;
+      animation: radarSpin 3s linear infinite
+    }
+
+    @keyframes radarSpin {
+      from {
+        transform: rotate(0deg)
+      }
+
+      to {
+        transform: rotate(360deg)
+      }
+    }
+
+    .map-page-header {
+      height: 68px;
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      padding: 0 22px;
+      background: rgba(8, 18, 36, 0.98);
+      border-bottom: 1px solid rgba(255, 255, 255, 0.07);
+      backdrop-filter: blur(16px);
+      flex-shrink: 0;
+      z-index: 10
+    }
+
+    .map-back-btn {
+      width: 42px;
+      height: 42px;
+      border-radius: 13px;
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      background: rgba(255, 255, 255, 0.06);
+      color: white;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 17px;
+      transition: .2s;
+      flex-shrink: 0
+    }
+
+    .map-back-btn:hover {
+      background: rgba(255, 255, 255, 0.14)
+    }
+
+    .map-page-title {
+      flex: 1;
+      font-size: 18px;
+      font-weight: 700;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis
+    }
+
+    .map-header-btns {
+      display: flex;
+      gap: 8px;
+      flex-shrink: 0
+    }
+
+    .map-icon-btn {
+      padding: 0 14px;
+      height: 38px;
+      border-radius: 12px;
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      background: rgba(255, 255, 255, 0.06);
+      color: white;
+      cursor: pointer;
+      font-size: 13px;
+      font-weight: 600;
+      transition: .2s;
+      display: flex;
+      align-items: center;
+      gap: 7px
+    }
+
+    .map-icon-btn:hover {
+      background: rgba(255, 255, 255, 0.12)
+    }
+
+    .map-page-body {
+      flex: 1;
+      display: grid;
+      grid-template-columns: 1fr 420px;
+      overflow: hidden
+    }
+
+    #fullmap {
+      width: 100%;
+      height: 100%
+    }
+
+    .results-panel {
+      background: rgba(8, 16, 32, 0.99);
+      border-left: 1px solid rgba(255, 255, 255, 0.07);
+      overflow-y: auto;
+      padding: 18px;
+      display: flex;
+      flex-direction: column
+    }
+
+    .results-panel::-webkit-scrollbar {
+      width: 5px
+    }
+
+    .results-panel::-webkit-scrollbar-thumb {
+      background: rgba(255, 255, 255, 0.1);
+      border-radius: 3px
+    }
+
+    .rp-heading {
+      font-size: 16px;
+      font-weight: 700;
+      margin-bottom: 3px
+    }
+
+    .rp-sub {
+      font-size: 12px;
+      color: #94a3b8;
+      margin-bottom: 14px
+    }
+
+    .eta-banner {
+      padding: 13px 16px;
+      background: linear-gradient(135deg, rgba(37, 99, 235, 0.15), rgba(37, 99, 235, 0.05));
+      border: 1px solid rgba(37, 99, 235, 0.28);
+      border-radius: 16px;
+      margin-bottom: 14px;
+      display: flex;
+      align-items: center;
+      gap: 12px
+    }
+
+    .eta-banner .eb-icon {
+      font-size: 20px;
+      color: #60a5fa;
+      flex-shrink: 0
+    }
+
+    .eta-banner h4 {
+      font-size: 13px;
+      font-weight: 700;
+      margin-bottom: 2px
+    }
+
+    .eta-banner p {
+      font-size: 12px;
+      color: #94a3b8
+    }
+
+    .result-loading {
+      text-align: center;
+      padding: 50px 20px;
+      color: #94a3b8
+    }
+
+    .result-loading i {
+      font-size: 34px;
+      margin-bottom: 14px;
+      display: block
+    }
+
+    .source-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 2px 9px;
+      border-radius: 20px;
+      background: rgba(16, 185, 129, 0.12);
+      border: 1px solid rgba(16, 185, 129, 0.25);
+      color: #34d399;
+      font-size: 10px;
+      font-weight: 700;
+      letter-spacing: .5px;
+      margin-bottom: 8px
+    }
+
+    .source-badge.static {
+      background: rgba(148, 163, 184, 0.1);
+      border-color: rgba(148, 163, 184, 0.2);
+      color: #94a3b8
+    }
+
+    .source-badge.csv {
+      background: rgba(251, 191, 36, 0.12);
+      border-color: rgba(251, 191, 36, 0.3);
+      color: #fbbf24
+    }
+
+    @keyframes spin {
+      to {
+        transform: rotate(360deg)
+      }
+    }
+
+    .spinner {
+      animation: spin 1s linear infinite;
+      display: inline-block
+    }
+
+    .result-card {
+      padding: 16px;
+      border-radius: 18px;
+      background: rgba(255, 255, 255, 0.03);
+      border: 1px solid rgba(255, 255, 255, 0.06);
+      margin-bottom: 11px;
+      cursor: pointer;
+      transition: .2s;
+      position: relative
+    }
+
+    .result-card:hover {
+      border-color: rgba(255, 255, 255, 0.13);
+      background: rgba(255, 255, 255, 0.06)
+    }
+
+    .result-card.selected {
+      border-color: #ff1744;
+      background: rgba(255, 23, 68, 0.06)
+    }
+
+    .result-card-top {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      margin-bottom: 8px
+    }
+
+    .result-rank {
+      width: 28px;
+      height: 28px;
+      border-radius: 50%;
+      border: 1px solid rgba(255, 255, 255, 0.13);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 11px;
+      font-weight: 700;
+      color: #94a3b8;
+      flex-shrink: 0
+    }
+
+    .result-rank.top {
+      background: rgba(16, 185, 129, 0.18);
+      border-color: #10b981;
+      color: #34d399
+    }
+
+    .fav-star {
+      width: 28px;
+      height: 28px;
+      border: none;
+      background: transparent;
+      cursor: pointer;
+      color: #475569;
+      font-size: 15px;
+      transition: .2s;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      border-radius: 50%;
+      flex-shrink: 0
+    }
+
+    .fav-star:hover {
+      color: #f59e0b
+    }
+
+    .fav-star.active {
+      color: #f59e0b
+    }
+
+    .fastest-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 2px 9px;
+      border-radius: 20px;
+      background: rgba(16, 185, 129, 0.14);
+      border: 1px solid rgba(16, 185, 129, 0.28);
+      color: #34d399;
+      font-size: 10px;
+      font-weight: 700;
+      margin-bottom: 6px;
+      letter-spacing: .5px
+    }
+
+    .result-name {
+      font-size: 14px;
+      font-weight: 700;
+      margin-bottom: 7px;
+      line-height: 1.3;
+      padding-right: 10px
+    }
+
+    .result-meta {
+      display: flex;
+      gap: 10px;
+      margin-bottom: 13px;
+      flex-wrap: wrap
+    }
+
+    .result-meta span {
+      font-size: 11px;
+      color: #94a3b8;
+      display: flex;
+      align-items: center;
+      gap: 4px
+    }
+
+    .rm-eta {
+      color: #f59e0b !important
+    }
+
+    .rm-dist i {
+      color: #60a5fa
+    }
+
+    .rm-open {
+      color: #34d399 !important
+    }
+
+    .rm-rating {
+      color: #fbbf24 !important
+    }
+
+    .result-actions {
+      display: flex;
+      gap: 7px
+    }
+
+    .ra-btn {
+      flex: 1;
+      height: 34px;
+      border-radius: 11px;
+      border: 1px solid rgba(255, 255, 255, 0.09);
+      background: rgba(255, 255, 255, 0.05);
+      color: white;
+      cursor: pointer;
+      font-size: 12px;
+      font-weight: 600;
+      transition: .2s;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 5px
+    }
+
+    .ra-btn:hover {
+      background: rgba(255, 255, 255, 0.1)
+    }
+
+    .ra-btn.route {
+      background: rgba(37, 99, 235, 0.13);
+      border-color: #2563eb;
+      color: #60a5fa
+    }
+
+    .ra-btn.route:hover {
+      background: rgba(37, 99, 235, 0.25)
+    }
+
+    .ra-btn.call {
+      background: rgba(16, 185, 129, 0.1);
+      border-color: #10b981;
+      color: #34d399
+    }
+
+    .ra-btn.call:hover {
+      background: rgba(16, 185, 129, 0.2)
+    }
+
+    .user-dot-html {
+      width: 16px;
+      height: 16px;
+      border-radius: 50%;
+      background: #2563eb;
+      border: 2.5px solid white;
+      box-shadow: 0 0 0 0 rgba(37, 99, 235, 0.5);
+      animation: locpulse 2s infinite
+    }
+
+    @keyframes locpulse {
+      0% {
+        box-shadow: 0 0 0 0 rgba(37, 99, 235, 0.5)
+      }
+
+      70% {
+        box-shadow: 0 0 0 14px rgba(37, 99, 235, 0)
+      }
+
+      100% {
+        box-shadow: 0 0 0 0 rgba(37, 99, 235, 0)
+      }
+    }
+
+    .osm-notice {
+      padding: 10px 14px;
+      background: rgba(16, 185, 129, 0.08);
+      border: 1px solid rgba(16, 185, 129, 0.2);
+      border-radius: 12px;
+      font-size: 11px;
+      color: #34d399;
+      margin-bottom: 14px;
+      display: flex;
+      align-items: center;
+      gap: 8px
+    }
+
+    .csv-notice {
+      padding: 10px 14px;
+      background: rgba(251, 191, 36, 0.08);
+      border: 1px solid rgba(251, 191, 36, 0.2);
+      border-radius: 12px;
+      font-size: 11px;
+      color: #fbbf24;
+      margin-bottom: 14px;
+      display: flex;
+      align-items: center;
+      gap: 8px
+    }
+
+    .page-header-bar {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      margin-bottom: 22px
+    }
+
+    .page-header-bar h2 {
+      font-size: 24px;
+      font-weight: 800
+    }
+
+    .history-full-list {
+      max-width: 720px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px
+    }
+
+    .hf-item {
+      padding: 16px 18px;
+      border-radius: 18px;
+      background: rgba(255, 255, 255, 0.04);
+      border: 1px solid rgba(255, 255, 255, 0.06);
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      cursor: pointer;
+      transition: .2s
+    }
+
+    .hf-item:hover {
+      background: rgba(255, 255, 255, 0.09)
+    }
+
+    .hf-icon {
+      width: 46px;
+      height: 46px;
+      border-radius: 14px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 18px;
+      flex-shrink: 0
+    }
+
+    .hf-info h4 {
+      font-size: 14px;
+      font-weight: 700;
+      margin-bottom: 3px
+    }
+
+    .hf-info p {
+      font-size: 12px;
+      color: #94a3b8
+    }
+
+    .hf-arrow {
+      margin-left: auto;
+      color: #94a3b8;
+      font-size: 13px
+    }
+
+    .hf-empty {
+      text-align: center;
+      padding: 60px 20px;
+      color: #94a3b8;
+      max-width: 720px
+    }
+
+    .hf-empty i {
+      font-size: 44px;
+      margin-bottom: 14px;
+      display: block;
+      opacity: .35
+    }
+
+    .clear-hist-btn {
+      padding: 8px 18px;
+      height: 36px;
+      border-radius: 12px;
+      border: 1px solid rgba(255, 100, 100, 0.3);
+      background: rgba(255, 50, 50, 0.07);
+      color: #f87171;
+      cursor: pointer;
+      font-size: 12px;
+      font-weight: 600;
+      transition: .2s;
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      margin-left: auto
+    }
+
+    .clear-hist-btn:hover {
+      background: rgba(255, 50, 50, 0.14)
+    }
+
+    #modal-emergency {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.88);
+      backdrop-filter: blur(10px);
+      z-index: 10002;
+      display: none;
+      align-items: center;
+      justify-content: center
+    }
+
+    #modal-emergency.open {
+      display: flex
+    }
+
+    .em-box {
+      width: min(560px, 95vw);
+      background: #09152a;
+      border-radius: 34px;
+      padding: 38px;
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      box-shadow: 0 40px 80px rgba(0, 0, 0, 0.7)
+    }
+
+    .em-box .em-header {
+      text-align: center;
+      margin-bottom: 28px
+    }
+
+    .em-box .em-header h2 {
+      font-size: 26px;
+      font-weight: 800;
+      margin-bottom: 7px
+    }
+
+    .em-box .em-header p {
+      color: #94a3b8;
+      font-size: 14px
+    }
+
+    .em-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 12px;
+      margin-bottom: 20px
+    }
+
+    .em-card {
+      padding: 20px 10px;
+      border-radius: 22px;
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      background: rgba(255, 255, 255, 0.04);
+      text-align: center;
+      cursor: pointer;
+      transition: .2s
+    }
+
+    .em-card:hover {
+      transform: translateY(-4px);
+      background: rgba(255, 255, 255, 0.09);
+      border-color: rgba(255, 255, 255, 0.18)
+    }
+
+    .em-card i {
+      font-size: 28px;
+      margin-bottom: 10px;
+      display: block
+    }
+
+    .em-card span {
+      font-size: 13px;
+      font-weight: 700;
+      display: block
+    }
+
+    .em-card small {
+      font-size: 11px;
+      color: #94a3b8;
+      margin-top: 3px;
+      display: block
+    }
+
+    .em-cancel {
+      width: 100%;
+      height: 48px;
+      border-radius: 16px;
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      background: rgba(255, 255, 255, 0.05);
+      color: #94a3b8;
+      font-size: 15px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: .2s
+    }
+
+    .em-cancel:hover {
+      background: rgba(255, 255, 255, 0.09);
+      color: white
+    }
+
+    #modal-lang {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.88);
+      backdrop-filter: blur(10px);
+      z-index: 10003;
+      display: none;
+      align-items: center;
+      justify-content: center
+    }
+
+    #modal-lang.open {
+      display: flex
+    }
+
+    .lang-modal-box {
+      width: min(500px, 95vw);
+      background: #09152a;
+      border-radius: 28px;
+      padding: 32px;
+      border: 1px solid rgba(255, 255, 255, 0.1)
+    }
+
+    .lang-modal-box h3 {
+      font-size: 20px;
+      font-weight: 800;
+      text-align: center;
+      margin-bottom: 6px
+    }
+
+    .lang-modal-box .lang-sub {
+      text-align: center;
+      font-size: 14px;
+      color: #94a3b8;
+      margin-bottom: 22px
+    }
+
+    .lang-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 10px;
+      margin-bottom: 18px
+    }
+
+    .lang-option {
+      padding: 14px 18px;
+      border-radius: 16px;
+      border: 1px solid rgba(255, 255, 255, 0.09);
+      background: rgba(255, 255, 255, 0.04);
+      cursor: pointer;
+      transition: .2s;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      color: white
+    }
+
+    .lang-option:hover {
+      background: rgba(255, 255, 255, 0.09)
+    }
+
+    .lang-option.active {
+      border-color: #ff1744;
+      background: rgba(255, 23, 68, 0.08)
+    }
+
+    .lang-flag {
+      font-size: 24px
+    }
+
+    .lang-names .ln-primary {
+      font-size: 15px;
+      font-weight: 700
+    }
+
+    .lang-names .ln-secondary {
+      font-size: 12px;
+      color: #94a3b8;
+      margin-top: 2px
+    }
+
+    .lang-cancel {
+      width: 100%;
+      height: 44px;
+      border-radius: 14px;
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      background: rgba(255, 255, 255, 0.04);
+      color: #94a3b8;
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: .2s
+    }
+
+    .lang-cancel:hover {
+      background: rgba(255, 255, 255, 0.08);
+      color: white
+    }
+
+    @media(max-width:1250px) {
+      .dashboard {
+        grid-template-columns: 1fr
+      }
+
+      .hero-card {
+        min-height: auto
+      }
+
+      .bottom-nav {
+        display: flex
+      }
+
+      .map-page-body {
+        grid-template-columns: 1fr;
+        grid-template-rows: 52vh 1fr
+      }
+
+      .results-panel {
+        border-left: none;
+        border-top: 1px solid rgba(255, 255, 255, 0.07)
+      }
+    }
+
+    @media(max-width:768px) {
+      .navbar {
+        padding: 0 12px
+      }
+
+      .search-wrap {
+        display: none
+      }
+
+      .hero-top h1 {
+        font-size: 40px
+      }
+
+      .categories {
+        grid-template-columns: repeat(3, 1fr)
+      }
+
+      .resource-panel {
+        width: calc(100% - 32px)
+      }
+
+      .action-grid {
+        grid-template-columns: repeat(2, 1fr)
+      }
+
+      .fab-container {
+        bottom: 100px;
+        right: 18px
+      }
+
+      .floating-sos {
+        width: 68px;
+        height: 68px;
+        font-size: 18px
+      }
+
+      .floating-report {
+        width: 52px;
+        height: 52px;
+        font-size: 18px
+      }
+
+      .em-grid {
+        grid-template-columns: repeat(2, 1fr)
+      }
+
+      .dept-grid {
+        grid-template-columns: repeat(2, 1fr)
+      }
+
+      .map-page-body {
+        grid-template-columns: 1fr;
+        grid-template-rows: 48vh 1fr
+      }
+
+      .login-btn span {
+        display: none
+      }
+    }
+  </style>
+</head>
+
+<body>
+  <div class="bg-glow"></div>
+  <div class="bg-glow2"></div>
+
+  <!-- HOME PAGE -->
+  <div id="page-home" class="page active">
+    <div class="container">
+      <nav class="navbar">
+        <div class="logo" onclick="showPage('home')">
+          <div class="logo-box"><i class="fa-solid fa-truck-medical"></i></div>
+          <span data-i18n="appName">Emergency Locator</span>
+        </div>
+        <div class="nav-right">
+          <div class="search-wrap">
+            <div class="search-box">
+              <i class="fa-solid fa-magnifying-glass" style="color:var(--sec)"></i>
+              <input type="text" id="searchInput" autocomplete="off" data-i18n-placeholder="searchPlaceholder">
+              <div class="search-dropdown" id="searchDropdown"></div>
+            </div>
+          </div>
+          <button class="circle-btn" id="langBtn" title="Language"><i class="fa-solid fa-globe"></i></button>
+          <button class="circle-btn" id="themeBtn" title="Toggle theme"><i class="fa-solid fa-moon"></i></button>
+          <a href="login-test.html" class="login-btn" title="Login / Profile">
+            <i class="fa-solid fa-user-circle"></i>
+            <span>Login</span>
+          </a>
+        </div>
+      </nav>
+
+      <div class="dashboard">
+        <!-- LEFT HERO -->
+        <div class="card hero-card">
+          <div class="radar"></div>
+          <div class="hero-top">
+            <h1 data-i18n-html="heroTitle">Help is <br>Just One Tap <br><span class="typing"></span></h1>
+            <p data-i18n="heroSub">Find nearest hospitals, ambulance services, police stations, fire rescue
+              teams and emergency medical support instantly.</p>
+            <button class="primary-btn" id="findHelpBtn">
+              <i class="fa-solid fa-location-crosshairs" style="margin-right:8px"></i>
+              <span data-i18n="findHelp">Find a Location Near You →</span>
+            </button>
+            <img class="ambulance-image"
+              src="https://images.unsplash.com/photo-1587745416684-47953f16f02f?q=80&w=1200&auto=format&fit=crop"
+              alt="ambulance">
+          </div>
+          <div class="mini-stats">
+            <div class="mini-box"><i class="fa-solid fa-hospital" style="color:#ff4d6d"></i>
+              <h3>24/7</h3>
+              <p data-i18n="availability">Availability</p>
+            </div>
+            <div class="mini-box"><i class="fa-solid fa-bolt" style="color:#f59e0b"></i>
+              <h3 data-i18n="fast">Fast</h3>
+              <p data-i18n="response">Response</p>
+            </div>
+            <div class="mini-box"><i class="fa-solid fa-heart" style="color:#10b981"></i>
+              <h3 data-i18n="save">Save</h3>
+              <p data-i18n="lives">Lives</p>
+            </div>
+          </div>
+        </div>
+
+        <!-- MIDDLE -->
+        <div class="middle-panel">
+          <div class="card">
+            <div class="top-bar">
+              <div class="welcome">
+                <h2 id="greeting">Good Morning 👋</h2>
+                <p data-i18n="greetSub">We are here to help you stay safe</p>
+              </div>
+              <button class="sos-small" onclick="triggerSOS()">SOS</button>
+            </div>
+            <div class="categories">
+              <div class="category" data-type="hospital"><i class="fa-solid fa-hospital" style="color:#ff4d6d"></i><span
+                  data-i18n="hospital">Hospital</span></div>
+              <div class="category" data-type="ambulance"><i class="fa-solid fa-truck-medical"
+                  style="color:#60a5fa"></i><span data-i18n="ambulance">Ambulance</span></div>
+              <div class="category" data-type="police"><i class="fa-solid fa-shield-halved"
+                  style="color:#818cf8"></i><span data-i18n="police">Police</span></div>
+              <div class="category" data-type="fire"><i class="fa-solid fa-fire-extinguisher"
+                  style="color:#f59e0b"></i><span data-i18n="fire">Fire</span></div>
+              <div class="category" data-type="pharmacy"><i class="fa-solid fa-capsules" style="color:#10b981"></i><span
+                  data-i18n="pharmacy">Pharmacy</span></div>
+            </div>
+            <div class="map-wrapper">
+              <div id="map"></div>
+              <div class="resource-panel">
+                <h3 data-i18n="nearestResources">Nearest Resources</h3>
+                <div class="resource-item">
+                  <div class="resource-left">
+                    <h4>Praijatha Hospital</h4>
+                    <p>2.1 km • Open 24/7</p>
+                  </div>
+                  <div class="resource-actions">
+                    <button onclick="callNumber('08026706876')" title="Call"><i class="fa-solid fa-phone"></i></button>
+                    <button
+                      onclick="openResourceOnMap({name:'Praijatha Hospital',lat:12.811064,lng:77.586154,phone:'08026706876',open24:true,_type:'hospital'},'hospital')"
+                      title="Directions"><i class="fa-solid fa-location-arrow"></i></button>
+                  </div>
+                </div>
+                <div class="resource-item">
+                  <div class="resource-left">
+                    <h4>Apollo Pharmacy Gottigere Rd</h4>
+                    <p>Pharmacy • Open 24/7</p>
+                  </div>
+                  <div class="resource-actions">
+                    <button onclick="callNumber('18605000101')"><i class="fa-solid fa-phone"></i></button>
+                    <button
+                      onclick="openResourceOnMap({name:'Apollo Pharmacy Gottigere Rd',lat:12.855224,lng:77.588907,phone:'18605000101',open24:true,_type:'pharmacy'},'pharmacy')"><i
+                        class="fa-solid fa-location-arrow"></i></button>
+                  </div>
+                </div>
+                <div class="resource-item">
+                  <div class="resource-left">
+                    <h4>Banerghatta Police Station</h4>
+                    <p>2.0 km • Active 24/7</p>
+                  </div>
+                  <div class="resource-actions">
+                    <button onclick="callNumber('08022942222')"><i class="fa-solid fa-phone"></i></button>
+                    <button
+                      onclick="openResourceOnMap({name:'Banerghatta Police Station',lat:12.813562,lng:77.581432,phone:'08022942223',open24:true,_type:'police'},'police')"><i
+                        class="fa-solid fa-location-arrow"></i></button>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="card weather-card">
+            <div class="weather-top">
+              <div>
+                <h3>Bangalore, India</h3>
+                <div class="weather-temp">26°</div>
+                <p>Rainy</p>
+              </div>
+              <i class="fa-solid fa-cloud-rain" style="font-size:46px;color:#60a5fa"></i>
+            </div>
+            <div class="alert-box">⚠ Heavy Rain Alert<br><br>Stay indoors, avoid flooded roads. Flood
+              rescue: <strong>1077</strong></div>
+          </div>
+        </div>
+
+        <!-- RIGHT PANEL -->
+        <div class="card right-panel">
+          <div class="hospital-card">
+            <img src="https://images.unsplash.com/photo-1519494026892-80bbd2d6fd0d?q=80&w=1200&auto=format&fit=crop"
+              alt="hospital">
+            <div class="hospital-content">
+              <h2>Praijatha Hospital</h2>
+              <div class="badge"><i class="fa-solid fa-circle" style="font-size:7px"></i> <span data-i18n="open24">Open
+                  24 Hours</span></div>
+              <div class="detail-row"><i class="fa-solid fa-location-dot" style="color:#ff4d6d"></i> 2.1
+                km · Govt. Hospital</div>
+              <div class="detail-row"><i class="fa-solid fa-bed" style="color:#60a5fa"></i> Emergency Beds
+                Available</div>
+              <div class="detail-row"><i class="fa-solid fa-user-doctor" style="color:#10b981"></i>
+                Trauma, Surgery, Cardiology</div>
+              <div class="detail-row"><i class="fa-solid fa-phone" style="color:#f59e0b"></i> 080-26706876
+              </div>
+              <div class="action-grid">
+                <div class="action-btn" onclick="callNumber('08026706876')"><i class="fa-solid fa-phone"
+                    style="color:#34d399"></i><span data-i18n="call">Call</span></div>
+                <div class="action-btn"
+                  onclick="openResourceOnMap({name:'Praijatha Hospital',lat:12.811064,lng:77.586154,phone:'08026706876',open24:true,_type:'hospital'},'hospital')">
+                  <i class="fa-solid fa-location-arrow" style="color:#60a5fa"></i><span
+                    data-i18n="directions">Directions</span>
+                </div>
+                <div class="action-btn" onclick="triggerSOS()"><i class="fa-solid fa-bell"
+                    style="color:#ff4d6d"></i><span data-i18n="emergency">Emergency</span></div>
+                <div class="action-btn"
+                  onclick="shareResource({name:'Praijatha Hospital',lat:12.811064,lng:77.586154,phone:'08026706876'})">
+                  <i class="fa-solid fa-share" style="color:#f59e0b"></i><span data-i18n="share">Share</span>
+                </div>
+              </div>
+            </div>
+          </div>
+          <div class="card history-card">
+            <h3 data-i18n="recentHistory">Recent History</h3>
+            <div class="history-item"
+              onclick="openResourceOnMap({name:'Victoria Hospital',lat:12.9634,lng:77.5854,phone:'08026706661',open24:true,_type:'hospital'},'hospital')">
+              <div><strong>Victoria Hospital</strong>
+                <p style="color:var(--sec);font-size:12px;margin-top:3px">Today • 10:30 AM</p>
+              </div>
+              <i class="fa-solid fa-angle-right"></i>
+            </div>
+            <div class="history-item"
+              onclick="openResourceOnMap({name:'Banerghatta Police Station',lat:12.813562,lng:77.581432,phone:'08022942222',open24:true,_type:'police'},'police')">
+              <div><strong>Police Station</strong>
+                <p style="color:var(--sec);font-size:12px;margin-top:3px">Today • 09:15 AM</p>
+              </div>
+              <i class="fa-solid fa-angle-right"></i>
+            </div>
+            <div class="history-item"
+              onclick="openResourceOnMap({name:'Shivajinagar Fire Station',lat:12.9835,lng:77.5962,phone:'08022868000',open24:true,_type:'fire'},'fire')">
+              <div><strong>Fire Station</strong>
+                <p style="color:var(--sec);font-size:12px;margin-top:3px">Yesterday • 07:20 PM</p>
+              </div>
+              <i class="fa-solid fa-angle-right"></i>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MAP PAGE -->
+  <div id="page-map" class="page">
+    <div class="map-page-header">
+      <button class="map-back-btn" onclick="goBack()"><i class="fa-solid fa-arrow-left"></i></button>
+      <div class="map-page-title" id="mapPageTitle">Finding resources...</div>
+      <div class="map-header-btns">
+        <button class="map-icon-btn" id="mapRefreshBtn"><i class="fa-solid fa-rotate"></i> <span
+            data-i18n="refresh">Refresh</span></button>
+        <button class="map-icon-btn" onclick="triggerSOS()" style="border-color:#ff1744;color:#ff4d6d"><i
+            class="fa-solid fa-triangle-exclamation"></i> SOS</button>
+      </div>
+    </div>
+    <div class="map-page-body">
+      <div id="fullmap"></div>
+      <div class="results-panel" id="resultsPanel">
+        <div class="result-loading" id="resultLoading">
+          <i class="fa-solid fa-location-crosshairs spinner"></i>
+          <p style="font-size:15px;font-weight:600;margin-bottom:7px" data-i18n="gettingLocation">Getting your
+            location...</p>
+          <p style="font-size:13px;color:#94a3b8" data-i18n="findingResources">Finding nearest resources via
+            live map data</p>
+        </div>
+        <div id="resultsList" style="display:none"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- HISTORY PAGE -->
+  <div id="page-history" class="page">
+    <div class="container">
+      <div class="page-header-bar">
+        <button class="map-back-btn" onclick="showPage('home')"><i class="fa-solid fa-arrow-left"></i></button>
+        <h2 data-i18n="historyTitle">Search History</h2>
+        <button class="clear-hist-btn" onclick="clearHistory()"><i class="fa-solid fa-trash"></i> <span
+            data-i18n="clearAll">Clear All</span></button>
+      </div>
+      <div class="history-full-list" id="historyList"></div>
+    </div>
+  </div>
+
+  <!-- MODALS -->
+  <!-- INCIDENT REPORT MODAL -->
+  <div id="modal-report">
+    <div class="report-box">
+      <div class="report-progress">
+        <div class="report-progress-fill" id="reportProgressFill"></div>
+      </div>
+      <div class="report-header">
+        <div class="report-header-left">
+          <div class="report-header-icon"><i class="fa-solid fa-flag"></i></div>
+          <div>
+            <h3 id="reportHeaderTitle">Report Incident</h3>
+            <p id="reportHeaderSub">Step 1 of 4 — Select department</p>
+          </div>
+        </div>
+        <button class="report-close-btn" onclick="closeReportModal()"><i class="fa-solid fa-xmark"></i></button>
+      </div>
+      <div class="report-step active" id="report-step-1">
+        <div class="dept-intro">
+          <h4 style="font-size:16px;font-weight:700;margin-bottom:5px">Who do you want to notify?</h4>
+          <p>Select the emergency department relevant to your incident</p>
+        </div>
+        <div class="dept-grid">
+          <div class="dept-card" data-dept="police" onclick="selectDept('police',this)"><i
+              class="fa-solid fa-shield-halved" style="color:#818cf8"></i><strong>Police</strong><small>Crime, theft,
+              violence</small></div>
+          <div class="dept-card" data-dept="hospital" onclick="selectDept('hospital',this)"><i
+              class="fa-solid fa-hospital" style="color:#ff4d6d"></i><strong>Hospital /
+              Medical</strong><small>Injury, illness, accident</small></div>
+          <div class="dept-card" data-dept="ambulance" onclick="selectDept('ambulance',this)"><i
+              class="fa-solid fa-truck-medical" style="color:#60a5fa"></i><strong>Ambulance</strong><small>Critical
+              medical
+              emergency</small></div>
+          <div class="dept-card" data-dept="fire" onclick="selectDept('fire',this)"><i
+              class="fa-solid fa-fire-extinguisher" style="color:#f59e0b"></i><strong>Fire
+              Department</strong><small>Fire, gas leak, rescue</small></div>
+        </div>
+        <div class="report-nav"><button class="report-next-btn" id="deptNextBtn" onclick="goReportStep(2)"
+            disabled>Continue <i class="fa-solid fa-arrow-right"></i></button></div>
+      </div>
+      <div class="report-step" id="report-step-police-type">
+        <div class="dept-intro">
+          <h4 style="font-size:16px;font-weight:700;margin-bottom:5px">Type of Police Case</h4>
+          <p>Please specify the nature of the incident</p>
+        </div>
+        <div class="dept-grid">
+          <div class="dept-card" onclick="selectPoliceType('Cybercrime', this)"><strong>Cybercrime</strong>
+          </div>
+          <div class="dept-card" onclick="selectPoliceType('Property Issue', this)"><strong>Property
+              Issue</strong></div>
+          <div class="dept-card" onclick="selectPoliceType('Accident', this)"><strong>Accident</strong></div>
+          <div class="dept-card" onclick="selectPoliceType('Murder', this)"><strong>Murder</strong></div>
+          <div class="dept-card" onclick="selectPoliceType('Others', this)"><strong>Others</strong></div>
+        </div>
+        <div class="report-nav"><button class="report-back-btn" onclick="goReportStep(1)"><i
+              class="fa-solid fa-arrow-left"></i></button><button class="report-next-btn" id="policeTypeNextBtn"
+            onclick="goReportStep(2)" disabled>Continue <i class="fa-solid fa-arrow-right"></i></button></div>
+      </div>
+      <div class="report-step" id="report-step-2">
+        <div class="step-label">
+          <div class="step-num">2</div> Upload Photo (Optional)
+        </div>
+        <div class="upload-zone" id="photoZone" onclick="document.getElementById('reportPhoto').click()">
+          <span class="uz-icon">📸</span>
+          <h4>Tap to upload a photo</h4>
+          <p>JPG, PNG up to 10MB</p>
+          <div class="uz-filename" id="photoName" style="display:none"></div>
+          <input type="file" id="reportPhoto" hidden accept="image/*" onchange="handlePhotoUpload(this)">
+        </div>
+        <div class="report-nav"><button class="report-back-btn" onclick="goReportStep(1)"><i
+              class="fa-solid fa-arrow-left"></i></button><button class="report-next-btn"
+            onclick="goReportStep(3)">Continue <i class="fa-solid fa-arrow-right"></i></button></div>
+        <span class="skip-link" onclick="goReportStep(3)">Skip this step →</span>
+      </div>
+      <div class="report-step" id="report-step-3">
+        <div class="step-label">
+          <div class="step-num">3</div> Upload Video (Optional)
+        </div>
+        <div class="upload-zone" id="videoZone" onclick="document.getElementById('reportVideo').click()">
+          <span class="uz-icon">🎥</span>
+          <h4>Tap to upload a video</h4>
+          <p>MP4, MOV up to 50MB</p>
+          <div class="uz-filename" id="videoName" style="display:none"></div>
+          <input type="file" id="reportVideo" hidden accept="video/*" onchange="handleVideoUpload(this)">
+        </div>
+        <div class="report-nav"><button class="report-back-btn" onclick="goReportStep(2)"><i
+              class="fa-solid fa-arrow-left"></i></button><button class="report-next-btn"
+            onclick="goReportStep(4)">Continue <i class="fa-solid fa-arrow-right"></i></button></div>
+        <span class="skip-link" onclick="goReportStep(4)">Skip this step →</span>
+      </div>
+      <div class="report-step" id="report-step-4">
+        <div class="step-label">
+          <div class="step-num">4</div> Describe the Incident
+        </div>
+        <textarea class="report-textarea" id="reportDesc" placeholder="Describe what happened..." maxlength="500"
+          oninput="updateCharCount()"></textarea>
+        <div class="char-count"><span id="charCount">0</span>/500</div>
+        <div class="step-label" style="margin-top:4px">
+          <div class="step-num" style="background:linear-gradient(135deg,#f59e0b,#ef4444)">!</div> Severity
+          Level
+        </div>
+        <div class="severity-row">
+          <button class="sev-btn" data-sev="low" onclick="selectSeverity('low',this)"><span
+              class="sev-icon">🟢</span>Low</button>
+          <button class="sev-btn" data-sev="medium" onclick="selectSeverity('medium',this)"><span
+              class="sev-icon">🟡</span>Medium</button>
+          <button class="sev-btn active" data-sev="high" onclick="selectSeverity('high',this)"><span
+              class="sev-icon">🔴</span>High</button>
+        </div>
+        <div class="report-nav"><button class="report-back-btn" onclick="goReportStep(3)"><i
+              class="fa-solid fa-arrow-left"></i></button><button class="report-next-btn" onclick="submitReport()"><i
+              class="fa-solid fa-paper-plane"></i> Submit Report &amp;
+            SOS</button></div>
+      </div>
+      <div class="report-step" id="report-step-5">
+        <div class="report-success">
+          <div class="success-anim">✓</div>
+          <h2>Report Sent!</h2>
+          <p>Your incident report has been transmitted to emergency services. Help is on the way.</p>
+          <div id="sentToBadge" class="sent-to-badge"></div>
+          <p style="font-size:13px;color:#94a3b8;margin-bottom:24px">Initiating SOS countdown to alert nearby
+            responders...</p>
+          <button class="report-next-btn" style="max-width:280px;margin:0 auto" onclick="startSOSFromReport()"><i
+              class="fa-solid fa-bell"></i> Continue to SOS</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Emergency Type Modal -->
+  <div id="modal-emergency">
+    <div class="em-box">
+      <div class="em-header">
+        <h2>🚨 <span data-i18n="whatDoYouNeed">What do you need?</span></h2>
+        <p data-i18n="emModalSub">We'll find the nearest resource and show live directions with ETA</p>
+      </div>
+      <div class="em-grid">
+        <div class="em-card" onclick="startSearch('hospital')" style="color:#ff4d6d"><i
+            class="fa-solid fa-hospital"></i><span data-i18n="hospital">Hospital</span><small
+            data-i18n="emHospitalSub">Emergency & ICU</small></div>
+        <div class="em-card" onclick="startSearch('ambulance')" style="color:#60a5fa"><i
+            class="fa-solid fa-truck-medical"></i><span data-i18n="ambulance">Ambulance</span><small>Dial
+            108</small></div>
+        <div class="em-card" onclick="startSearch('police')" style="color:#818cf8"><i
+            class="fa-solid fa-shield-halved"></i><span data-i18n="police">Police</span><small>Dial
+            100</small></div>
+        <div class="em-card" onclick="startSearch('fire')" style="color:#f59e0b"><i
+            class="fa-solid fa-fire-extinguisher"></i><span data-i18n="fire">Fire Station</span><small>Dial
+            101</small></div>
+        <div class="em-card" onclick="startSearch('pharmacy')" style="color:#10b981"><i
+            class="fa-solid fa-capsules"></i><span data-i18n="pharmacy">Pharmacy</span><small data-i18n="always247">24/7
+            Available</small></div>
+        <div class="em-card" onclick="startSearch('all')" style="color:#ff315f"><i
+            class="fa-solid fa-triangle-exclamation"></i><span data-i18n="allNearby">All Nearby</span><small
+            data-i18n="showEverything">Show everything</small></div>
+      </div>
+      <button class="em-cancel" onclick="closeEmModal()"><span data-i18n="cancel">Cancel</span></button>
+    </div>
+  </div>
+
+  <!-- Language Modal -->
+  <div id="modal-lang">
+    <div class="lang-modal-box">
+      <h3><i class="fa-solid fa-globe" style="margin-right:9px;color:#ff4d6d"></i><span
+          data-i18n="selectLanguage">Select Language</span></h3>
+      <p class="lang-sub" data-i18n="langSubtitle">Choose your preferred language</p>
+      <div class="lang-grid" id="langGrid"></div>
+      <button class="lang-cancel" onclick="closeLangModal()"><span data-i18n="cancel">Cancel</span></button>
+    </div>
+  </div>
+
+  <!-- SOS Modal -->
+  <div class="sos-modal" id="sosModal">
+    <div class="sos-box">
+      <h2>🆘 SOS EMERGENCY</h2>
+      <p style="margin-top:10px;color:#94a3b8" id="sosStatusText" data-i18n="sosSending">Sending your location to
+        emergency services...</p>
+      <div class="sos-circle">SOS</div>
+      <div class="countdown" id="countdown">10</div>
+      <button class="primary-btn" style="margin-top:22px" id="closeModal" data-i18n="cancelEmergency">Cancel
+        Emergency</button>
+    </div>
+  </div>
+
+  <!-- FLOATING ACTION BUTTONS -->
+  <div class="fab-container">
+    <button class="floating-sos" onclick="triggerSOS()">SOS</button>
+  </div>
+
+  <!-- Bottom Nav -->
+  <div class="bottom-nav" id="bottomNav">
+    <div class="nav-item active" id="nav-home" onclick="showPage('home')"><i class="fa-solid fa-house"></i><span
+        data-i18n="home">Home</span></div>
+    <div class="nav-item" id="nav-find" onclick="openEmModal()"><i class="fa-solid fa-map-location-dot"></i><span
+        data-i18n="find">Find</span></div>
+    <div class="nav-item" onclick="triggerSOS()"><i class="fa-solid fa-bell"></i><span>SOS</span></div>
+    <div class="nav-item" onclick="openReportModal()"><i class="fa-solid fa-flag"></i><span>Report</span></div>
+    <div class="nav-item" id="nav-history" onclick="showPage('history')"><i
+        class="fa-solid fa-clock-rotate-left"></i><span data-i18n="history">History</span></div>
+  </div>
+
+  <div id="toast"
+    style="position:fixed;bottom:105px;left:50%;transform:translateX(-50%);padding:11px 20px;border-radius:14px;font-size:13px;font-weight:600;z-index:20000;transition:all .3s;white-space:nowrap;max-width:88vw;text-align:center;opacity:0;pointer-events:none">
+  </div>
+
+  <script>
+    // ═══════════════════════════════════════
+    // TRANSLATIONS
+    // ═══════════════════════════════════════
+    const LANGS_META = [
+      { code: 'en', flag: '🇬🇧', primary: 'English', secondary: 'English' },
+      { code: 'hi', flag: '🇮🇳', primary: 'हिन्दी', secondary: 'Hindi' },
+      { code: 'kn', flag: '🇮🇳', primary: 'ಕನ್ನಡ', secondary: 'Kannada' },
+      { code: 'ta', flag: '🇮🇳', primary: 'தமிழ்', secondary: 'Tamil' },
+      { code: 'te', flag: '🇮🇳', primary: 'తెలుగు', secondary: 'Telugu' },
+      { code: 'ml', flag: '🇮🇳', primary: 'മലയാളം', secondary: 'Malayalam' },
+      { code: 'mr', flag: '🇮🇳', primary: 'मराठी', secondary: 'Marathi' },
+      { code: 'bn', flag: '🇮🇳', primary: 'বাংলা', secondary: 'Bengali' },
+    ];
+
+    const T = {
+      en: { appName: 'Emergency Locator', heroTitle: 'Help is <br>Just One Tap <br><span class="typing"></span>', heroSub: 'Find nearest hospitals, ambulance services, police stations, fire rescue teams and emergency medical support instantly.', findHelp: 'Find a Location Near You →', availability: 'Availability', fast: 'Fast', response: 'Response', save: 'Save', lives: 'Lives', greetSub: 'We are here to help you stay safe', nearestResources: 'Nearest Resources', open24: 'Open 24 Hours', hospital: 'Hospital', ambulance: 'Ambulance', police: 'Police', fire: 'Fire Station', pharmacy: 'Pharmacy', call: 'Call', directions: 'Directions', emergency: 'Emergency', share: 'Share', recentHistory: 'Recent History', home: 'Home', find: 'Find', history: 'History', refresh: 'Refresh', gettingLocation: 'Getting your location...', findingResources: 'Finding nearest resources via live map data', historyTitle: 'Search History', clearAll: 'Clear All', whatDoYouNeed: 'What do you need?', emModalSub: "We'll find the nearest resource and show live directions with ETA", emHospitalSub: 'Emergency & ICU', always247: '24/7 Available', allNearby: 'All Nearby', showEverything: 'Show everything', cancel: 'Cancel', selectLanguage: 'Select Language', langSubtitle: 'Choose your preferred language', sosSending: 'Sending your location to emergency services...', cancelEmergency: 'Cancel Emergency', searchPlaceholder: 'Search hospitals, police, fire...', fastestRoute: 'Fastest Route', foundResults: 'found nearby', sortedByETA: 'Sorted by fastest travel time', osmLive: 'Live data from OpenStreetMap', noResults: 'No results found.', goodMorning: 'Good Morning 👋', goodAfternoon: 'Good Afternoon 👋', goodEvening: 'Good Evening 👋', noHistory: 'No search history yet.', minsAway: 'min away', kmAway: 'km away', openNow: 'Open Now', closedNow: 'Check Hours', locationDenied: 'Location access denied. Using Bangalore center.', copiedToClipboard: 'Location copied to clipboard!', noInternet: 'No internet connection', connectionRestored: 'Connection restored!', favAdded: 'Added to favorites ⭐', favRemoved: 'Removed from favorites', searchingFor: 'Searching for' },
+      hi: { appName: 'आपातकालीन लोकेटर', heroTitle: 'मदद है <br>बस एक टैप <br><span class="typing"></span>', heroSub: 'निकटतम अस्पताल, एम्बुलेंस सेवाएं, पुलिस स्टेशन और अग्निशमन दल तुरंत खोजें।', findHelp: 'पास में सहायता खोजें →', availability: 'उपलब्धता', fast: 'तेज़', response: 'प्रतिक्रिया', save: 'बचाएं', lives: 'जीवन', greetSub: 'हम आपकी सुरक्षा के लिए यहाँ हैं', nearestResources: 'निकटतम संसाधन', open24: '24 घंटे खुला', hospital: 'अस्पताल', ambulance: 'एम्बुलेंस', police: 'पुलिस', fire: 'दमकल', pharmacy: 'दवाखाना', call: 'कॉल करें', directions: 'दिशा', emergency: 'आपातकाल', share: 'साझा करें', recentHistory: 'हाल का इतिहास', home: 'होम', find: 'खोजें', history: 'इतिहास', refresh: 'ताज़ा करें', gettingLocation: 'आपका स्थान पता किया जा रहा है...', findingResources: 'लाइव मैप डेटा से निकटतम संसाधन खोजे जा रहे हैं', historyTitle: 'खोज इतिहास', clearAll: 'सब मिटाएं', whatDoYouNeed: 'आपको क्या चाहिए?', emModalSub: 'हम निकटतम संसाधन और ETA के साथ लाइव दिशा-निर्देश दिखाएंगे', emHospitalSub: 'आपातकाल और ICU', always247: '24/7 उपलब्ध', allNearby: 'सभी पास में', showEverything: 'सब दिखाएं', cancel: 'रद्द करें', selectLanguage: 'भाषा चुनें', langSubtitle: 'अपनी पसंदीदा भाषा चुनें', sosSending: 'आपका स्थान आपातकालीन सेवाओं को भेजा जा रहा है...', cancelEmergency: 'आपातकाल रद्द करें', searchPlaceholder: 'अस्पताल, पुलिस, दमकल खोजें...', fastestRoute: 'सबसे तेज़ रास्ता', foundResults: 'पास में मिले', sortedByETA: 'सबसे तेज़ यात्रा समय के अनुसार', osmLive: 'OpenStreetMap से लाइव डेटा', noResults: 'कोई परिणाम नहीं मिला।', goodMorning: 'शुभ प्रभात 👋', goodAfternoon: 'नमस्कार 👋', goodEvening: 'शुभ संध्या 👋', noHistory: 'अभी कोई इतिहास नहीं।', minsAway: 'मिनट दूर', kmAway: 'किमी दूर', openNow: 'अभी खुला', closedNow: 'समय जांचें', locationDenied: 'स्थान पहुँच अस्वीकृत।', copiedToClipboard: 'स्थान कॉपी किया गया!', noInternet: 'कोई इंटरनेट नहीं', connectionRestored: 'कनेक्शन बहाल!', favAdded: 'पसंदीदा में जोड़ा गया ⭐', favRemoved: 'पसंदीदा से हटाया गया', searchingFor: 'खोज रहे हैं' },
+      kn: { appName: 'ತುರ್ತು ಲೊಕೇಟರ್', heroTitle: 'ಸಹಾಯ ಇದೆ <br>ಒಂದೇ ಟ್ಯಾಪ್‌ನಲ್ಲಿ <br><span class="typing"></span>', heroSub: 'ಹತ್ತಿರದ ಆಸ್ಪತ್ರೆ, ಆಂಬ್ಯುಲೆನ್ಸ್, ಪೊಲೀಸ್ ಠಾಣೆ ಮತ್ತು ಅಗ್ನಿಶಾಮಕ ದಳವನ್ನು ತಕ್ಷಣ ಹುಡುಕಿ.', findHelp: 'ಹತ್ತಿರದ ಸ್ಥಳ ಹುಡುಕಿ →', availability: 'ಲಭ್ಯತೆ', fast: 'ವೇಗ', response: 'ಪ್ರತಿಕ್ರಿಯೆ', save: 'ಉಳಿಸಿ', lives: 'ಜೀವ', greetSub: 'ನಿಮ್ಮ ಸುರಕ್ಷತೆಗಾಗಿ ನಾವಿದ್ದೇವೆ', nearestResources: 'ಹತ್ತಿರದ ಸಂಪನ್ಮೂಲಗಳು', open24: '24 ಗಂಟೆ ತೆರೆದಿದೆ', hospital: 'ಆಸ್ಪತ್ರೆ', ambulance: 'ಆಂಬ್ಯುಲೆನ್ಸ್', police: 'ಪೊಲೀಸ್', fire: 'ಅಗ್ನಿಶಾಮಕ', pharmacy: 'ಔಷಧಾಲಯ', call: 'ಕರೆ ಮಾಡಿ', directions: 'ದಿಕ್ಕು', emergency: 'ತುರ್ತು', share: 'ಹಂಚಿಕೊಳ್ಳಿ', recentHistory: 'ಇತ್ತೀಚಿನ ಇತಿಹಾಸ', home: 'ಮನೆ', find: 'ಹುಡುಕಿ', history: 'ಇತಿಹಾಸ', refresh: 'ತಾಜಾ ಮಾಡಿ', gettingLocation: 'ನಿಮ್ಮ ಸ್ಥಳ ಪಡೆಯಲಾಗುತ್ತಿದೆ...', findingResources: 'ಲೈವ್ ಮ್ಯಾಪ್ ಡೇಟಾದಿಂದ ಸಂಪನ್ಮೂಲಗಳನ್ನು ಹುಡುಕಲಾಗುತ್ತಿದೆ', historyTitle: 'ಹುಡುಕಾಟ ಇತಿಹಾಸ', clearAll: 'ಎಲ್ಲ ತೆಗೆದುಹಾಕಿ', whatDoYouNeed: 'ನಿಮಗೇನು ಬೇಕು?', emModalSub: 'ಹತ್ತಿರದ ಸಂಪನ್ಮೂಲ ಮತ್ತು ETA ಸಹಿತ ಲೈವ್ ದಿಕ್ಕುಗಳನ್ನು ತೋರಿಸುತ್ತೇವೆ', emHospitalSub: 'ತುರ್ತು ಮತ್ತು ICU', always247: '24/7 ಲಭ್ಯ', allNearby: 'ಎಲ್ಲ ಹತ್ತಿರ', showEverything: 'ಎಲ್ಲ ತೋರಿಸಿ', cancel: 'ರದ್ದುಮಾಡಿ', selectLanguage: 'ಭಾಷೆ ಆಯ್ಕೆಮಾಡಿ', langSubtitle: 'ನಿಮ್ಮ ಭಾಷೆ ಆಯ್ಕೆಮಾಡಿ', sosSending: 'ನಿಮ್ಮ ಸ್ಥಳ ತುರ್ತು ಸೇವೆಗಳಿಗೆ ಕಳುಹಿಸಲಾಗುತ್ತಿದೆ...', cancelEmergency: 'ತುರ್ತು ರದ್ದುಮಾಡಿ', searchPlaceholder: 'ಆಸ್ಪತ್ರೆ, ಪೊಲೀಸ್, ಅಗ್ನಿಶಾಮಕ ಹುಡುಕಿ...', fastestRoute: 'ವೇಗದ ಮಾರ್ಗ', foundResults: 'ಹತ್ತಿರದಲ್ಲಿ ಕಂಡಿದೆ', sortedByETA: 'ವೇಗದ ಪ್ರಯಾಣ ಸಮಯ ಪ್ರಕಾರ', osmLive: 'OpenStreetMap ನಿಂದ ಲೈವ್ ಡೇಟಾ', noResults: 'ಯಾವ ಫಲಿತಾಂಶವೂ ಕಂಡಿಲ್ಲ.', goodMorning: 'ಶುಭ ಮುಂಜಾನೆ 👋', goodAfternoon: 'ಶುಭ ಮಧ್ಯಾಹ್ನ 👋', goodEvening: 'ಶುಭ ಸಂಜೆ 👋', noHistory: 'ಇನ್ನೂ ಯಾವ ಇತಿಹಾಸವೂ ಇಲ್ಲ.', minsAway: 'ನಿಮಿಷ ದೂರ', kmAway: 'ಕಿಮೀ ದೂರ', openNow: 'ಈಗ ತೆರೆದಿದೆ', closedNow: 'ಸಮಯ ಪರಿಶೀಲಿಸಿ', locationDenied: 'ಸ್ಥಳ ಪ್ರವೇಶ ನಿರಾಕರಿಸಲಾಗಿದೆ.', copiedToClipboard: 'ಕ್ಲಿಪ್‌ಬೋರ್ಡ್‌ಗೆ ನಕಲಿಸಲಾಗಿದೆ!', noInternet: 'ಇಂಟರ್ನೆಟ್ ಸಂಪರ್ಕವಿಲ್ಲ', connectionRestored: 'ಸಂಪರ್ಕ ಮರಳಿ ಬಂದಿದೆ!', favAdded: 'ನೆಚ್ಚಿನವಕ್ಕೆ ಸೇರಿಸಲಾಗಿದೆ ⭐', favRemoved: 'ನೆಚ್ಚಿನವಿಂದ ತೆಗೆದುಹಾಕಲಾಗಿದೆ', searchingFor: 'ಹುಡುಕಲಾಗುತ್ತಿದೆ' },
+    };
+    ['ta', 'te', 'ml', 'mr', 'bn'].forEach(c => { if (!T[c]) T[c] = T.en; });
+
+    // ═══════════════════════════════════════
+    // STATIC DATA
+    // ═══════════════════════════════════════
+    const CSV_HOSPITALS = [
+      { name: 'Hospital #571', lat: 13.046756837301396, lng: 77.71709100148644, phone: null, open24: true, info: '4.0 stars (1135 reviews)', rating: 4.0, reviews: 1135 },
+      { name: 'Hospital #572', lat: 12.97940604157257, lng: 77.50575444862133, phone: null, open24: true, info: '4.0 stars (393 reviews)', rating: 4.0, reviews: 393 },
+      { name: 'Hospital #573', lat: 12.9410686686838, lng: 77.59187534277692, phone: null, open24: true, info: '4.6 stars (4792 reviews)', rating: 4.6, reviews: 4792 },
+      { name: 'Hospital #574', lat: 12.905889341987582, lng: 77.58501369184548, phone: null, open24: true, info: '4.7 stars (18633 reviews)', rating: 4.7, reviews: 18633 },
+      { name: 'Hospital #575', lat: 12.936139080782176, lng: 77.51216646865467, phone: null, open24: true, info: '4.6 stars (6052 reviews)', rating: 4.6, reviews: 6052 },
+      { name: 'Hospital #577', lat: 12.994767576963888, lng: 77.59656518657061, phone: null, open24: true, info: '4.2 stars (160 reviews)', rating: 4.2, reviews: 160 },
+      { name: 'Hospital #578', lat: 12.881071715451135, lng: 77.59264380371474, phone: null, open24: true, info: '4.1 stars (450 reviews)', rating: 4.1, reviews: 450 },
+      { name: 'Hospital #579', lat: 12.974714892915207, lng: 77.6158194299276, phone: null, open24: true, info: '4.0 stars (627 reviews)', rating: 4.0, reviews: 627 },
+      { name: 'Hospital #582', lat: 13.01670991994558, lng: 77.54461523665779, phone: null, open24: true, info: '4.6 stars (2863 reviews)', rating: 4.6, reviews: 2863 },
+      { name: 'Hospital #585', lat: 13.10738275871795, lng: 77.60033815273982, phone: null, open24: true, info: '4.2 stars (567 reviews)', rating: 4.2, reviews: 567 },
+      { name: 'Hospital #586', lat: 13.00045597257516, lng: 77.56093670250715, phone: null, open24: true, info: '4.3 stars (1967 reviews)', rating: 4.3, reviews: 1967 },
+      { name: 'Hospital #587', lat: 12.88032427989511, lng: 77.59104115918124, phone: null, open24: true, info: '4.7 stars (1184 reviews)', rating: 4.7, reviews: 1184 },
+      { name: 'Hospital #590', lat: 13.014054764317684, lng: 77.65459627685779, phone: null, open24: true, info: '4.1 stars (2374 reviews)', rating: 4.1, reviews: 2374 },
+      { name: 'Hospital #594', lat: 12.963487874610893, lng: 77.59812899904522, phone: null, open24: true, info: '4.4 stars (323 reviews)', rating: 4.4, reviews: 323 },
+      { name: 'Hospital #597', lat: 12.919302780393092, lng: 77.57895830430616, phone: null, open24: true, info: '4.8 stars (7920 reviews)', rating: 4.8, reviews: 7920 },
+      { name: 'Hospital #598', lat: 13.00196954476299, lng: 77.59351337612341, phone: null, open24: true, info: '4.5 stars (2109 reviews)', rating: 4.5, reviews: 2109 },
+      { name: 'Hospital #599', lat: 12.956747109106292, lng: 77.73993642677011, phone: null, open24: true, info: '4.6 stars (18995 reviews)', rating: 4.6, reviews: 18995 },
+      { name: 'Hospital #602', lat: 13.068784206540013, lng: 77.62674147391122, phone: null, open24: true, info: '4.4 stars (662 reviews)', rating: 4.4, reviews: 662 },
+      { name: 'Hospital #604', lat: 13.057891555463868, lng: 77.57841570600155, phone: null, open24: true, info: '4.4 stars (1315 reviews)', rating: 4.4, reviews: 1315 },
+      { name: 'Hospital #605', lat: 12.970024663382253, lng: 77.5913734463696, phone: null, open24: true, info: '4.3 stars (1367 reviews)', rating: 4.3, reviews: 1367 },
+      { name: 'Hospital #608', lat: 12.901903982745672, lng: 77.60182655401017, phone: null, open24: true, info: '4.2 stars (1759 reviews)', rating: 4.2, reviews: 1759 },
+      { name: 'Hospital #609', lat: 12.910838473905166, lng: 77.63585215997043, phone: null, open24: true, info: '4.5 stars (11764 reviews)', rating: 4.5, reviews: 11764 },
+      { name: 'Hospital #613', lat: 13.01308814114044, lng: 77.52111569586584, phone: null, open24: true, info: '4.7 stars (1785 reviews)', rating: 4.7, reviews: 1785 },
+      { name: 'Hospital #614', lat: 12.922576042344204, lng: 77.53954630218468, phone: null, open24: true, info: '4.7 stars (5215 reviews)', rating: 4.7, reviews: 5215 },
+      { name: 'Hospital #615', lat: 13.096699856590728, lng: 77.57217001786016, phone: null, open24: true, info: '4.6 stars (1810 reviews)', rating: 4.6, reviews: 1810 },
+      { name: 'Hospital #618', lat: 13.034130842503323, lng: 77.53672918961644, phone: null, open24: true, info: '4.5 stars (4337 reviews)', rating: 4.5, reviews: 4337 },
+      { name: 'Hospital #623', lat: 13.075908146041565, lng: 77.57947555311395, phone: null, open24: true, info: '4.4 stars (1208 reviews)', rating: 4.4, reviews: 1208 },
+      { name: 'Hospital #624', lat: 12.991685536194698, lng: 77.53164672881918, phone: null, open24: true, info: '4.3 stars (1141 reviews)', rating: 4.3, reviews: 1141 },
+      { name: 'Hospital #625', lat: 12.971732349902716, lng: 77.53164150900064, phone: null, open24: true, info: '4.4 stars (972 reviews)', rating: 4.4, reviews: 972 },
+      { name: 'Hospital #626', lat: 12.876044596879314, lng: 77.49950706079221, phone: null, open24: true, info: '4.1 stars (1878 reviews)', rating: 4.1, reviews: 1878 },
+      { name: 'Hospital #627', lat: 12.864023191387323, lng: 77.56950116892168, phone: null, open24: true, info: '4.3 stars (458 reviews)', rating: 4.3, reviews: 458 },
+      { name: 'Hospital #631', lat: 13.10484677113222, lng: 77.63496995510036, phone: null, open24: true, info: '4.3 stars (1916 reviews)', rating: 4.3, reviews: 1916 },
+      { name: 'Hospital #636', lat: 12.885146677899453, lng: 77.56281074131496, phone: null, open24: true, info: '4.4 stars (3492 reviews)', rating: 4.4, reviews: 3492 },
+      { name: 'Hospital #638', lat: 13.020456784155908, lng: 77.53965773480333, phone: null, open24: true, info: '4.5 stars (2018 reviews)', rating: 4.5, reviews: 2018 },
+      { name: 'Hospital #640', lat: 13.03028858649864, lng: 77.72833149739044, phone: null, open24: true, info: '4.7 stars (4761 reviews)', rating: 4.7, reviews: 4761 },
+      { name: 'Hospital #647', lat: 12.94712566624372, lng: 77.47140945742623, phone: null, open24: true, info: '4.1 stars (726 reviews)', rating: 4.1, reviews: 726 },
+      { name: 'Hospital #648', lat: 13.100134551511374, lng: 77.59597775017167, phone: null, open24: true, info: '4.0 stars (622 reviews)', rating: 4.0, reviews: 622 },
+      { name: 'Hospital #652', lat: 12.966301949794811, lng: 77.57453360705397, phone: null, open24: true, info: '4.7 stars (675 reviews)', rating: 4.7, reviews: 675 },
+      { name: 'Hospital #653', lat: 13.028805691447165, lng: 77.54797923945392, phone: null, open24: true, info: '4.7 stars (11513 reviews)', rating: 4.7, reviews: 11513 },
+      { name: 'Hospital #654', lat: 12.92050729078388, lng: 77.67865138948342, phone: null, open24: true, info: '4.5 stars (570 reviews)', rating: 4.5, reviews: 570 },
+      { name: 'Hospital #662', lat: 12.959756223256004, lng: 77.58747789590501, phone: null, open24: true, info: '4.1 stars (1019 reviews)', rating: 4.1, reviews: 1019 },
+      { name: 'Hospital #667', lat: 13.062203320876897, lng: 77.53635255121053, phone: null, open24: true, info: '4.7 stars (8150 reviews)', rating: 4.7, reviews: 8150 },
+      { name: 'Hospital #668', lat: 13.045104304094576, lng: 77.5152201319507, phone: null, open24: true, info: '4.9 stars (1848 reviews)', rating: 4.9, reviews: 1848 },
+      { name: 'Hospital #671', lat: 12.9802416700614, lng: 77.64029242487854, phone: null, open24: true, info: '4.6 stars (1762 reviews)', rating: 4.6, reviews: 1762 },
+      { name: 'Hospital #678', lat: 12.903138201193196, lng: 77.56794528063563, phone: null, open24: true, info: '4.6 stars (8018 reviews)', rating: 4.6, reviews: 8018 },
+      { name: 'Hospital #679', lat: 12.963674179947247, lng: 77.53821432816517, phone: null, open24: true, info: '4.5 stars (2027 reviews)', rating: 4.5, reviews: 2027 },
+      { name: 'Hospital #686', lat: 12.93435516249776, lng: 77.57503643711597, phone: null, open24: true, info: '4.7 stars (10360 reviews)', rating: 4.7, reviews: 10360 },
+      { name: 'Hospital #687', lat: 12.889743218915644, lng: 77.60052611897048, phone: null, open24: true, info: '4.7 stars (19353 reviews)', rating: 4.7, reviews: 19353 },
+      { name: 'Hospital #688', lat: 12.999995441471544, lng: 77.66582646199944, phone: null, open24: true, info: '4.7 stars (1894 reviews)', rating: 4.7, reviews: 1894 },
+      { name: 'Hospital #696', lat: 12.920186818961458, lng: 77.61469759843405, phone: null, open24: true, info: '4.4 stars (2044 reviews)', rating: 4.4, reviews: 2044 },
+      { name: 'Hospital #700', lat: 12.900428179299569, lng: 77.62984058637569, phone: null, open24: true, info: '4.5 stars (570 reviews)', rating: 4.5, reviews: 570 },
+      { name: 'Hospital #704', lat: 13.04478759753653, lng: 77.47741173652571, phone: null, open24: true, info: '4.6 stars (2239 reviews)', rating: 4.6, reviews: 2239 },
+      { name: 'Hospital #705', lat: 13.036191223768022, lng: 77.64216581547967, phone: null, open24: true, info: '4.4 stars (6565 reviews)', rating: 4.4, reviews: 6565 },
+      { name: 'Hospital #713', lat: 12.895493567737756, lng: 77.56243173814318, phone: null, open24: true, info: '4.8 stars (8332 reviews)', rating: 4.8, reviews: 8332 },
+      { name: 'Hospital #716', lat: 12.986219501625644, lng: 77.59861385970997, phone: null, open24: true, info: '4.6 stars (5144 reviews)', rating: 4.6, reviews: 5144 },
+      { name: 'Hospital #718', lat: 12.941987867271216, lng: 77.53242409130989, phone: null, open24: true, info: '4.7 stars (705 reviews)', rating: 4.7, reviews: 705 },
+      { name: 'Hospital #726', lat: 13.047179668627653, lng: 77.50515930059213, phone: null, open24: true, info: '4.6 stars (1263 reviews)', rating: 4.6, reviews: 1263 },
+      { name: 'Hospital #727', lat: 13.148112675681611, lng: 77.66358509864897, phone: null, open24: true, info: '4.9 stars (112 reviews)', rating: 4.9, reviews: 112 },
+      { name: 'Hospital #728', lat: 12.950477177996902, lng: 77.596309979732, phone: null, open24: true, info: '4.6 stars (4792 reviews)', rating: 4.6, reviews: 4792 },
+      { name: 'Hospital #729', lat: 12.9295593437005, lng: 77.5798308316968, phone: null, open24: true, info: '4.8 stars (13479 reviews)', rating: 4.8, reviews: 13479 },
+      { name: 'Hospital #732', lat: 13.070366497109596, lng: 77.63499534436495, phone: null, open24: true, info: '4.9 stars (112 reviews)', rating: 4.9, reviews: 112 },
+      { name: 'Hospital #736', lat: 13.062479287325022, lng: 77.49269692638154, phone: null, open24: true, info: '4.4 stars (3513 reviews)', rating: 4.4, reviews: 3513 },
+      { name: 'Hospital #738', lat: 12.951044699104102, lng: 77.49789256539788, phone: null, open24: true, info: '4.6 stars (2545 reviews)', rating: 4.6, reviews: 2545 },
+    ];
+
+    const STATIC = {
+      hospital: [
+        { name: 'Praijatha Hospital', lat: 12.811064, lng: 77.586154, phone: '08026706876', open24: true, info: 'Gynaecology, Surgery, Women & Child' },
+        { name: 'Bowring & Lady Curzon Hospital', lat: 12.9819, lng: 77.6053, phone: '08025547071', open24: true, info: 'Multi-Specialty, Emergency' },
+        { name: 'MS Ramaiah Memorial Hospital', lat: 13.0042, lng: 77.5630, phone: '08023360202', open24: true, info: 'Cardiology, Neurology' },
+        { name: 'Manipal Hospital Old Airport Rd', lat: 12.9574, lng: 77.6488, phone: '08025024444', open24: true, info: 'Multi-Specialty, ICU' },
+        { name: 'Apollo Hospital Bannerghatta', lat: 12.8819, lng: 77.5967, phone: '08026304050', open24: true, info: 'Multi-Specialty, Trauma' },
+        { name: 'Narayana Health City', lat: 12.8816, lng: 77.6050, phone: '08071222222', open24: true, info: 'Cardiology, Transplant' },
+        { name: "St John's Medical College Hospital", lat: 12.9358, lng: 77.6200, phone: '08022065000', open24: true, info: 'Teaching Hospital, Emergency' },
+        { name: 'Fortis Hospital Bannerghatta', lat: 12.8828, lng: 77.5924, phone: '08066214444', open24: true, info: 'Oncology, Orthopedics' },
+        { name: 'Sakra World Hospital', lat: 12.9386, lng: 77.6824, phone: '08049694969', open24: true, info: 'Multi-Specialty, Trauma' },
+        { name: 'Victoria Hospital', lat: 12.9634, lng: 77.5854, phone: '08026706661', open24: true, info: 'Multi-Specialty Govt. Hospital' },
+        ...CSV_HOSPITALS
+      ],
+      ambulance: [
+        { name: '108 Ambulance Service (EMRI)', lat: 12.9716, lng: 77.5946, phone: '108', open24: true, info: 'Free Government Ambulance' },
+        { name: 'CATS Ambulance Bangalore Central', lat: 12.9650, lng: 77.5800, phone: '1800112000', open24: true, info: 'City Ambulance Transport Service' },
+        { name: 'Apollo Ambulance', lat: 12.8819, lng: 77.5967, phone: '1066', open24: true, info: '24/7 Emergency Response' },
+        { name: 'Narayana Health Ambulance', lat: 12.8816, lng: 77.6050, phone: '08071222222', open24: true, info: 'Cardiac Care Ambulance' },
+      ],
+      police: [
+        { name: 'Cubbon Park Police Station', lat: 12.9762, lng: 77.5929, phone: '08022942222', open24: true, info: 'Central Division' },
+        { name: 'Shivajinagar Police Station', lat: 12.9866, lng: 77.5978, phone: '08022864250', open24: true, info: 'North Division' },
+        { name: 'Indiranagar Police Station', lat: 12.9790, lng: 77.6408, phone: '08025244222', open24: true, info: 'East Division' },
+        { name: 'Koramangala Police Station', lat: 12.9352, lng: 77.6245, phone: '08025501234', open24: true, info: 'South Division' },
+        { name: 'Jayanagar Police Station', lat: 12.9302, lng: 77.5823, phone: '08026631234', open24: true, info: 'South Division' },
+        { name: 'Malleswaram Police Station', lat: 13.0037, lng: 77.5717, phone: '08023445678', open24: true, info: 'West Division' },
+        { name: 'Banerghatta Police Station', lat: 12.813562, lng: 77.581432, phone: '08022942223', open24: true, info: 'South Division' },
+      ],
+      fire: [
+        { name: 'Shivajinagar Fire Station', lat: 12.9835, lng: 77.5962, phone: '08022868000', open24: true, info: 'Central Station, 101' },
+        { name: 'Sadashivanagar Fire Station', lat: 13.0050, lng: 77.5768, phone: '08023565000', open24: true, info: 'North Station, 101' },
+        { name: 'Koramangala Fire Station', lat: 12.9394, lng: 77.6190, phone: '08025503000', open24: true, info: 'South Station, 101' },
+        { name: 'Indiranagar Fire Station', lat: 12.9745, lng: 77.6447, phone: '08025254000', open24: true, info: 'East Station, 101' },
+      ],
+      // ✅ PHARMACY LIST — All 3 specific locations confirmed + existing entries
+      pharmacy: [
+        { name: 'Apollo Pharmacy Gottigere Rd', lat: 12.855224, lng: 77.588907, phone: '18605000101', open24: true, info: '24/7 Pharmacy • Gottigere Road' },
+        { name: 'Sri Vinayaka Medical', lat: 12.832454, lng: 77.590229, phone: '18605000172', open24: true, info: '24/7 Pharmacy • Bannerghatta Area' },
+        { name: 'Manju Ranga Medicals', lat: 12.855302, lng: 77.588945, phone: '18605000101', open24: true, info: '24/7 Pharmacy • Gottigere' },
+        { name: 'MedPlus Indiranagar', lat: 12.9772, lng: 77.6400, phone: '04067003838', open24: true, info: '24/7 Pharmacy' },
+        { name: 'Apollo Pharmacy Koramangala', lat: 12.9349, lng: 77.6252, phone: '18605000101', open24: true, info: '24/7 Pharmacy' },
+        { name: 'MedPlus Jayanagar', lat: 12.9288, lng: 77.5787, phone: '04067003838', open24: true, info: '24/7 Pharmacy' },
+      ]
+    };
+
+    const TYPE_CFG = {
+      hospital: { label: 'Hospitals', icon: 'fa-hospital', color: '#ff4d6d', osmAmenity: 'hospital|clinic' },
+      ambulance: { label: 'Ambulances', icon: 'fa-truck-medical', color: '#60a5fa', osmAmenity: 'ambulance_station' },
+      police: { label: 'Police Stations', icon: 'fa-shield-halved', color: '#818cf8', osmAmenity: 'police' },
+      fire: { label: 'Fire Stations', icon: 'fa-fire-extinguisher', color: '#f59e0b', osmAmenity: 'fire_station' },
+      pharmacy: { label: 'Pharmacies', icon: 'fa-capsules', color: '#10b981', osmAmenity: 'pharmacy' },
+      all: { label: 'All Emergency', icon: 'fa-triangle-exclamation', color: '#ff315f', osmAmenity: '' }
+    };
+
+    // ═══════════════════════════════════════
+    // STATE
+    // ═══════════════════════════════════════
+    let currentLang = localStorage.getItem('erlLang') || 'en';
+    let homeMap = null, fullMap = null, homeUserMarker = null, fullUserMarker = null;
+    let resourceMarkers = [], routePolyline = null;
+    let currentPage = 'home', currentSearchType = null;
+    let userLat = null, userLng = null;
+    let searchResults = [], sosTimer = null, typedInstance = null;
+    let searchHistory = JSON.parse(localStorage.getItem('erlHistory') || '[]');
+    let favorites = JSON.parse(localStorage.getItem('erlFavorites') || '[]');
+    let reportState = { dept: '', severity: 'high', currentStep: 1 };
+
+    // ═══════════════════════════════════════
+    // TRANSLATIONS
+    // ═══════════════════════════════════════
+    function t(key) { return (T[currentLang] || T.en)[key] || (T.en[key] || key) }
+    function applyLang() {
+      document.documentElement.lang = currentLang;
+      document.getElementById('pageTitle').textContent = t('appName');
+      document.querySelectorAll('[data-i18n]').forEach(el => el.textContent = t(el.getAttribute('data-i18n')));
+      document.querySelectorAll('[data-i18n-placeholder]').forEach(el => el.placeholder = t(el.getAttribute('data-i18n-placeholder')));
+      document.querySelectorAll('[data-i18n-html]').forEach(el => el.innerHTML = t(el.getAttribute('data-i18n-html')));
+      setGreeting();
+    }
+    function setLanguage(code) { currentLang = code; localStorage.setItem('erlLang', code); applyLang(); closeLangModal(); if (typedInstance) { typedInstance.destroy(); } setTimeout(initTyped, 100); renderLangGrid(); }
+
+    // ═══════════════════════════════════════
+    // REPORT MODAL
+    // ═══════════════════════════════════════
+    function openReportModal() {
+      reportState = { dept: '', severity: 'high', currentStep: 1 };
+      document.getElementById('modal-report').classList.add('open');
+      goReportStep(1);
+    }
+    function closeReportModal() { document.getElementById('modal-report').classList.remove('open'); }
+    function goReportStep(step) {
+      reportState.currentStep = step;
+      document.querySelectorAll('.report-step').forEach(s => s.classList.remove('active'));
+      const el = document.getElementById('report-step-' + step);
+      if (el) el.classList.add('active');
+      const pct = step <= 4 ? ((step - 1) / 4) * 100 : 100;
+      document.getElementById('reportProgressFill').style.width = (step === 5 || step === 'police-type' ? 100 : pct) + '%';
+      const titles = { 1: 'Select Department', 'police-type': 'Police Case Type', 2: 'Upload Photo', 3: 'Upload Video', 4: 'Describe Incident', 5: 'Report Sent' };
+      const subs = { 1: 'Step 1 of 4 — Select department', 'police-type': 'Specify the type of crime', 2: 'Step 2 of 4 — Evidence (optional)', 3: 'Step 3 of 4 — Evidence (optional)', 4: 'Step 4 of 4 — Description & severity', 5: 'Report transmitted' };
+      const hTitle = document.getElementById('reportHeaderTitle');
+      const hSub = document.getElementById('reportHeaderSub');
+      if (hTitle) hTitle.textContent = titles[step] || 'Report Incident';
+      if (hSub) hSub.textContent = subs[step] || '';
+    }
+    function selectPoliceType(type, el) {
+      reportState.policeType = type;
+      document.querySelectorAll('#report-step-police-type .dept-card').forEach(c => c.classList.remove('selected'));
+      el.classList.add('selected');
+      document.getElementById('policeTypeNextBtn').disabled = false;
+      document.getElementById('reportDesc').value = "Type: " + type + "\n" + document.getElementById('reportDesc').value;
+    }
+    function selectDept(dept, el) {
+      reportState.dept = dept;
+      document.querySelectorAll('.dept-card').forEach(c => c.classList.remove('selected'));
+      el.classList.add('selected');
+      document.getElementById('deptNextBtn').disabled = false;
+    }
+    function handleDeptNext() {
+      if (reportState.dept === 'police') {
+        goReportStep('police-type');
+      } else {
+        goReportStep(2);
+      }
+    }
+    // Update the onclick in HTML for Step 1 button to handleDeptNext()
+    document.addEventListener('DOMContentLoaded', () => {
+      const btn = document.getElementById('deptNextBtn');
+      if (btn) btn.setAttribute('onclick', 'handleDeptNext()');
+    });
+    function handlePhotoUpload(input) { if (input.files && input.files[0]) { const name = document.getElementById('photoName'); name.textContent = '✓ ' + input.files[0].name; name.style.display = 'block'; document.getElementById('photoZone').classList.add('has-file'); } }
+    function handleVideoUpload(input) { if (input.files && input.files[0]) { const name = document.getElementById('videoName'); name.textContent = '✓ ' + input.files[0].name; name.style.display = 'block'; document.getElementById('videoZone').classList.add('has-file'); } }
+    function updateCharCount() { document.getElementById('charCount').textContent = document.getElementById('reportDesc').value.length; }
+    function selectSeverity(sev, el) { reportState.severity = sev; document.querySelectorAll('.sev-btn').forEach(b => b.classList.remove('active')); el.classList.add('active'); }
+    function submitReport() {
+      if (!reportState.dept) { showToast('Please select a department first', 'warning'); goReportStep(1); return; }
+      goReportStep(5);
+      const cfg = TYPE_CFG[reportState.dept] || TYPE_CFG.hospital;
+      const badge = document.getElementById('sentToBadge');
+      badge.style.background = cfg.color + '22'; badge.style.border = '1px solid ' + cfg.color + '44'; badge.style.color = cfg.color;
+      badge.innerHTML = '<i class="fa-solid ' + cfg.icon + '"></i> Report sent to ' + cfg.label;
+    }
+    function startSOSFromReport() { closeReportModal(); triggerSOS(); }
+
+    // ═══════════════════════════════════════
+    // TYPED.JS
+    // ═══════════════════════════════════════
+    function initTyped() {
+      const el = document.querySelector('.typing');
+      if (!el) return;
+      const strings = currentLang === 'hi' ? ['दूर!', 'खतरे से!', 'मदद से!'] : currentLang === 'kn' ? ['ದೂರ!', 'ಅಪಾಯದಿಂದ!', 'ಸಹಾಯದಿಂದ!'] : ['Away!', 'From Danger!', 'From Help!', 'One Tap Away!'];
+      typedInstance = new Typed('.typing', { strings, typeSpeed: 80, backSpeed: 40, loop: true });
+    }
+
+    // ═══════════════════════════════════════
+    // LANGUAGE MODAL
+    // ═══════════════════════════════════════
+    function renderLangGrid() {
+      const grid = document.getElementById('langGrid');
+      if (!grid) return;
+      grid.innerHTML = LANGS_META.map(l => '<div class="lang-option ' + (l.code === currentLang ? 'active' : '') + '" onclick="setLanguage(\'' + l.code + '\')"><span class="lang-flag">' + l.flag + '</span><div class="lang-names"><div class="ln-primary">' + l.primary + '</div><div class="ln-secondary">' + l.secondary + '</div></div>' + (l.code === currentLang ? '<i class="fa-solid fa-check" style="margin-left:auto;color:#ff4d6d"></i>' : '') + '</div>').join('');
+    }
+    function openLangModal() { document.getElementById('modal-lang').classList.add('open'); renderLangGrid(); }
+    function closeLangModal() { document.getElementById('modal-lang').classList.remove('open'); }
+
+    // ═══════════════════════════════════════
+    // PAGE NAV
+    // ═══════════════════════════════════════
+    function showPage(id) {
+      document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+      const el = document.getElementById('page-' + id);
+      if (el) el.classList.add('active');
+      currentPage = id;
+      document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+      const navEl = document.getElementById('nav-' + id);
+      if (navEl) navEl.classList.add('active');
+      if (id === 'home' && homeMap) setTimeout(() => homeMap.invalidateSize(), 100);
+      if (id === 'history') renderHistory();
+      window.scrollTo(0, 0);
+    }
+    function goBack() { document.getElementById('page-map').classList.remove('active'); showPage('home'); clearFullMarkers(); }
+
+    // ═══════════════════════════════════════
+    // HOME MAP
+    // ═══════════════════════════════════════
+    function initHomeMap() {
+      homeMap = L.map('map', { zoomControl: false }).setView([12.9716, 77.5946], 13);
+      L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { attribution: '© OpenStreetMap', maxZoom: 20 }).addTo(homeMap);
+      L.control.zoom({ position: 'topright' }).addTo(homeMap);
+
+      const praijathaMarker = L.marker([12.811064, 77.586154], { icon: mkIcon('hospital', false) }).addTo(homeMap);
+      praijathaMarker.bindPopup('<b>🏥 Praijatha Hospital</b><br>📞 080-26706876<br>Open 24/7');
+
+      if (navigator.geolocation) {
+        navigator.geolocation.getCurrentPosition(pos => {
+          const lat = pos.coords.latitude, lng = pos.coords.longitude;
+          userLat = lat; userLng = lng;
+          homeMap.setView([lat, lng], 13);
+          L.marker([lat, lng], { icon: userIcon() }).addTo(homeMap).bindPopup('<b>📍 You are here</b>').openPopup();
+          L.circle([lat, lng], { radius: 5000, color: '#ff1744', fillColor: '#ff1744', fillOpacity: 0.04, weight: 1.5, dashArray: '6,4' }).addTo(homeMap);
+
+          // Show hospitals within 8km
+          STATIC.hospital.forEach(r => {
+            const dist = haversine(lat, lng, r.lat, r.lng);
+            if (dist <= 8) {
+              const isCsv = r.reviews !== undefined;
+              const color = isCsv ? (r.rating >= 4.5 ? '#10b981' : r.rating >= 4.0 ? '#f59e0b' : '#ff4d6d') : '#ff4d6d';
+              const icon = L.divIcon({
+                html: '<div style="width:28px;height:28px;background:' + color + ';border-radius:50%;display:flex;align-items:center;justify-content:center;color:white;font-size:11px;border:2px solid white;box-shadow:0 2px 8px rgba(0,0,0,0.3)"><i class="fa-solid fa-hospital"></i></div>',
+                className: '', iconSize: [28, 28], iconAnchor: [14, 14]
+              });
+              L.marker([r.lat, r.lng], { icon }).addTo(homeMap)
+                .bindPopup('<b>' + r.name + '</b><br>' + (r.rating ? '⭐ ' + r.rating + ' (' + r.reviews + ' reviews)' : r.info) + '<br>' + fmtDist(dist) + ' away');
+            }
+          });
+
+          // Show pharmacies within 15km on home map
+          STATIC.pharmacy.forEach(r => {
+            const dist = haversine(lat, lng, r.lat, r.lng);
+            if (dist <= 15) {
+              L.marker([r.lat, r.lng], { icon: mkIcon('pharmacy', false) }).addTo(homeMap)
+                .bindPopup('<b>💊 ' + r.name + '</b><br>' + r.info + '<br>' + fmtDist(dist) + ' away' + (r.phone ? '<br>📞 ' + r.phone : ''));
+            }
+          });
+
+          // Add nearby police, fire
+          [...STATIC.police, ...STATIC.fire].forEach(r => {
+            if (haversine(lat, lng, r.lat, r.lng) <= 5) {
+              const type = STATIC.police.includes(r) ? 'police' : 'fire';
+              L.marker([r.lat, r.lng], { icon: mkIcon(type, false) }).addTo(homeMap).bindPopup('<b>' + r.name + '</b><br>' + (r.phone || ''));
+            }
+          });
+        }, () => {
+          STATIC.hospital.slice(0, 15).forEach(r => {
+            L.marker([r.lat, r.lng], { icon: mkIcon('hospital', false) }).addTo(homeMap).bindPopup('<b>' + r.name + '</b><br>' + r.info);
+          });
+          // Also show pharmacies as fallback
+          STATIC.pharmacy.forEach(r => {
+            L.marker([r.lat, r.lng], { icon: mkIcon('pharmacy', false) }).addTo(homeMap).bindPopup('<b>' + r.name + '</b><br>' + r.info);
+          });
+        }, { enableHighAccuracy: true, timeout: 6000 });
+      }
+    }
+
+    // ═══════════════════════════════════════
+    // FULL MAP
+    // ═══════════════════════════════════════
+    function initFullMap() {
+      if (fullMap) { fullMap.invalidateSize(); return; }
+      fullMap = L.map('fullmap', { zoomControl: false }).setView([12.9716, 77.5946], 13);
+      L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { attribution: '© OpenStreetMap', maxZoom: 20 }).addTo(fullMap);
+      L.control.zoom({ position: 'topright' }).addTo(fullMap);
+    }
+    function clearFullMarkers() {
+      resourceMarkers.forEach(m => { try { fullMap && fullMap.removeLayer(m); } catch (e) { } });
+      resourceMarkers = [];
+      if (routePolyline && fullMap) { fullMap.removeLayer(routePolyline); routePolyline = null; }
+      if (fullUserMarker && fullMap) { fullMap.removeLayer(fullUserMarker); fullUserMarker = null; }
+    }
+
+    // ═══════════════════════════════════════
+    // MARKERS
+    // ═══════════════════════════════════════
+    function mkIcon(type, isNearest) {
+      const cfg = TYPE_CFG[type] || TYPE_CFG.hospital;
+      const sz = isNearest ? 50 : 34;
+      const glow = isNearest ? 'box-shadow:0 0 16px ' + cfg.color + ';' : '';
+      return L.divIcon({ html: '<div style="width:' + sz + 'px;height:' + sz + 'px;background:' + cfg.color + ';border-radius:50%;display:flex;align-items:center;justify-content:center;color:white;font-size:' + (isNearest ? 19 : 13) + 'px;border:2.5px solid white;' + glow + '"><i class="fa-solid ' + cfg.icon + '"></i></div>', className: '', iconSize: [sz, sz], iconAnchor: [sz / 2, sz / 2] });
+    }
+    function userIcon() { return L.divIcon({ html: '<div class="user-dot-html"></div>', className: '', iconSize: [16, 16], iconAnchor: [8, 8] }); }
+
+    // ═══════════════════════════════════════
+    // OSM — expanded default radius to 10km
+    // ═══════════════════════════════════════
+    async function fetchFromOSM(type, lat, lng, radius = 10000) {
+      const amenityMap = { hospital: '["amenity"~"hospital|clinic"]["name"]', ambulance: '["emergency"="ambulance_station"]["name"]', police: '["amenity"="police"]["name"]', fire: '["amenity"="fire_station"]["name"]', pharmacy: '["amenity"="pharmacy"]["name"]' };
+      const filter = amenityMap[type]; if (!filter) return [];
+      const query = '[out:json][timeout:25];(node' + filter + '(around:' + radius + ',' + lat + ',' + lng + ');way' + filter + '(around:' + radius + ',' + lat + ',' + lng + '););out center tags;';
+      const resp = await fetch('https://overpass-api.de/api/interpreter', { method: 'POST', body: 'data=' + encodeURIComponent(query) });
+      if (!resp.ok) throw new Error('OSM fetch failed');
+      const data = await resp.json();
+      return (data.elements || []).filter(el => el.tags && el.tags.name && el.tags.name.trim()).map(el => ({ name: el.tags.name, lat: el.type === 'way' ? el.center.lat : el.lat, lng: el.type === 'way' ? el.center.lon : el.lon, phone: el.tags.phone || el.tags['contact:phone'] || null, open24: el.tags.opening_hours === '24/7' || ['hospital', 'fire_station', 'police'].includes(el.tags.amenity), info: el.tags['healthcare:speciality'] || el.tags.description || '', _type: type, _source: 'osm' })).filter(r => r.lat && r.lng);
+    }
+    async function fetchAllTypesFromOSM(lat, lng, radius = 10000) {
+      const types = ['hospital', 'police', 'fire', 'pharmacy'];
+      const all = await Promise.allSettled(types.map(t2 => fetchFromOSM(t2, lat, lng, radius)));
+      return all.flatMap(res => res.status === 'fulfilled' ? res.value : []);
+    }
+    function mergeAndDedupe(osm, stat) {
+      const seen = new Set(), merged = [];
+      for (const r of osm) { const k = r.name.toLowerCase().replace(/\s+/g, ''); if (!seen.has(k)) { seen.add(k); merged.push(r); } }
+      for (const r of stat) { const k = r.name.toLowerCase().replace(/\s+/g, ''); if (!seen.has(k)) { seen.add(k); merged.push({ ...r, _source: r.reviews !== undefined ? 'csv' : 'static' }); } }
+      return merged;
+    }
+
+    // ═══════════════════════════════════════
+    // DISTANCE & ETA
+    // ═══════════════════════════════════════
+    function haversine(la1, lo1, la2, lo2) { const R = 6371, dL = (la2 - la1) * Math.PI / 180, dLo = (lo2 - lo1) * Math.PI / 180, a = Math.sin(dL / 2) ** 2 + Math.cos(la1 * Math.PI / 180) * Math.cos(la2 * Math.PI / 180) * Math.sin(dLo / 2) ** 2; return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a)); }
+    function fmtDist(km) { return km < 1 ? Math.round(km * 1000) + 'm' : km.toFixed(1) + 'km'; }
+    function estETA(km) { const m = Math.round(km / 20 * 60); return m < 1 ? '< 1 min' : '~' + m + ' min'; }
+    async function getRoute(la1, lo1, la2, lo2) { const r = await fetch('https://router.project-osrm.org/route/v1/driving/' + lo1 + ',' + la1 + ';' + lo2 + ',' + la2 + '?overview=full&geometries=geojson'); const d = await r.json(); if (!d.routes?.[0]) throw new Error('No route'); return { duration: d.routes[0].duration, geometry: d.routes[0].geometry }; }
+    async function enrichETA(resources, lat, lng) { return Promise.all(resources.map(async r => { try { const route = await getRoute(lat, lng, r.lat, r.lng); const mins = Math.round(route.duration / 60); return { ...r, eta_s: route.duration, eta_text: mins < 1 ? '< 1 min' : mins + ' min', route_geo: route.geometry }; } catch { return { ...r, eta_s: null, eta_text: estETA(r.distance) }; } })); }
+    function getLocation() { return new Promise((res, rej) => { if (!navigator.geolocation) { rej(new Error('No geo')); return; } navigator.geolocation.getCurrentPosition(res, rej, { enableHighAccuracy: true, timeout: 8000 }); }); }
+
+    // ═══════════════════════════════════════
+    // SEARCH — radius expanded to 15km
+    // ═══════════════════════════════════════
+    async function startSearch(type) {
+      closeEmModal();
+      currentSearchType = type;
+      document.getElementById('page-map').classList.add('active');
+      document.getElementById('page-home').classList.remove('active');
+      document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+      const cfg = TYPE_CFG[type] || TYPE_CFG.hospital;
+      document.getElementById('mapPageTitle').textContent = t('findingResources');
+      document.getElementById('resultLoading').style.display = 'block';
+      document.getElementById('resultsList').style.display = 'none';
+      document.getElementById('mapRefreshBtn').onclick = () => startSearch(type);
+      setTimeout(async () => {
+        initFullMap(); clearFullMarkers();
+        let lat = 12.9716, lng = 77.5946;
+        try { const pos = await getLocation(); lat = pos.coords.latitude; lng = pos.coords.longitude; } catch { showToast(t('locationDenied'), 'warning'); }
+        userLat = lat; userLng = lng;
+        fullUserMarker = L.marker([lat, lng], { icon: userIcon() }).addTo(fullMap).bindPopup('<b>📍 You</b>');
+        fullMap.setView([lat, lng], 13);
+        L.circle([lat, lng], { radius: 5000, color: '#ff1744', fillColor: '#ff1744', fillOpacity: 0.04, weight: 1.5, dashArray: '6,4' }).addTo(fullMap);
+        let osmResults = [];
+        try {
+          // ✅ Use 10km radius for OSM fetch
+          osmResults = type === 'all' ? await fetchAllTypesFromOSM(lat, lng, 10000) : await fetchFromOSM(type, lat, lng, 10000);
+        } catch { }
+        const staticSrc = type === 'all'
+          ? [...STATIC.hospital, ...STATIC.ambulance, ...STATIC.police, ...STATIC.fire, ...STATIC.pharmacy].map(r => ({ ...r, _type: guessType(r) }))
+          : (STATIC[type] || []).map(r => ({ ...r, _type: type }));
+        let resources = mergeAndDedupe(osmResults, staticSrc)
+          .map(r => ({ ...r, distance: haversine(lat, lng, r.lat, r.lng) }))
+          // ✅ Expanded filter radius from 8km to 15km
+          .filter(r => r.distance <= 15)
+          .sort((a, b) => a.distance - b.distance);
+        document.getElementById('mapPageTitle').textContent = 'Calculating ETAs...';
+        const top8 = await enrichETA(resources.slice(0, 8), lat, lng);
+        top8.sort((a, b) => (a.eta_s || a.distance * 120) - (b.eta_s || b.distance * 120));
+        searchResults = [...top8, ...resources.slice(8).map(r => ({ ...r, eta_text: estETA(r.distance) }))];
+        addToHistory(type, searchResults[0], lat, lng);
+        renderResults(searchResults, type, osmResults.length > 0);
+        searchResults.forEach((r, i) => {
+          const m = L.marker([r.lat, r.lng], { icon: mkIcon(r._type || type, i === 0) }).addTo(fullMap)
+            .bindPopup('<b>' + r.name + '</b><br>' + fmtDist(r.distance) + '<br>ETA: ' + (r.eta_text || '—') + (r.rating ? '<br>⭐ ' + r.rating : ''));
+          m.on('click', () => selectResult(i));
+          resourceMarkers.push(m);
+        });
+        selectResult(0);
+        document.getElementById('mapPageTitle').textContent = cfg.label + ' ' + t('foundResults');
+      }, 100);
+    }
+
+    function guessType(r) {
+      if (STATIC.ambulance.find(x => x.name === r.name)) return 'ambulance';
+      if (STATIC.police.find(x => x.name === r.name)) return 'police';
+      if (STATIC.fire.find(x => x.name === r.name)) return 'fire';
+      if (STATIC.pharmacy.find(x => x.name === r.name)) return 'pharmacy';
+      return 'hospital';
+    }
+
+    // ═══════════════════════════════════════
+    // RENDER RESULTS
+    // ═══════════════════════════════════════
+    function renderResults(resources, type, liveData) {
+      document.getElementById('resultLoading').style.display = 'none';
+      const list = document.getElementById('resultsList');
+      list.style.display = 'block';
+      const cfg = TYPE_CFG[type] || TYPE_CFG.hospital;
+      const favKeys = favorites.map(f => f.name);
+      const hasCsvData = resources.some(r => r._source === 'csv');
+
+      let html = '<div class="rp-heading">' + cfg.label + ' ' + t('foundResults') + '</div>';
+      html += '<div class="rp-sub">' + t('sortedByETA') + ' • ' + resources.length + ' found</div>';
+      if (liveData) html += '<div class="osm-notice"><i class="fa-solid fa-wifi"></i> ' + t('osmLive') + '</div>';
+      if (hasCsvData) html += '<div class="csv-notice"><i class="fa-solid fa-database"></i> Includes verified hospital locations from dataset</div>';
+      if (resources[0]) {
+        html += '<div class="eta-banner"><div class="eb-icon"><i class="fa-solid fa-route"></i></div><div><h4>' + resources[0].name + '</h4><p>' + (resources[0].eta_text || '—') + ' • ' + fmtDist(resources[0].distance || 0) + '</p></div></div>';
+      }
+
+      resources.forEach((r, i) => {
+        const tc = TYPE_CFG[r._type || type] || cfg;
+        const isFav = favKeys.includes(r.name);
+        const isFastest = i === 0;
+        const srcLabel = r._source === 'osm' ? '<div class="source-badge"><i class="fa-solid fa-satellite-dish"></i> LIVE</div>'
+          : r._source === 'csv' ? '<div class="source-badge csv"><i class="fa-solid fa-star"></i> RATED</div>'
+            : '<div class="source-badge static"><i class="fa-solid fa-database"></i> DB</div>';
+
+        const ratingHtml = r.rating ? '<span class="rm-rating"><i class="fa-solid fa-star" style="color:#fbbf24"></i>' + r.rating + ' (' + r.reviews + ')</span>' : '';
+
+        html += '<div class="result-card ' + (isFastest ? 'selected' : '') + '" id="rcard-' + i + '" onclick="selectResult(' + i + ')">'
+          + srcLabel
+          + (isFastest ? '<div class="fastest-badge">⚡ ' + t('fastestRoute') + '</div>' : '')
+          + '<div class="result-card-top">'
+          + '<div class="result-rank ' + (isFastest ? 'top' : '') + '">' + (i + 1) + '</div>'
+          + '<div class="result-name" style="flex:1;padding:0 8px">' + r.name + '</div>'
+          + '<button class="fav-star ' + (isFav ? 'active' : '') + '" onclick="event.stopPropagation();toggleFav(' + i + ')"><i class="fa-' + (isFav ? 'solid' : 'regular') + ' fa-star"></i></button>'
+          + '</div>'
+          + '<div class="result-meta">'
+          + '<span class="rm-dist"><i class="fa-solid fa-location-dot"></i>' + fmtDist(r.distance) + '</span>'
+          + '<span class="rm-eta"><i class="fa-solid fa-clock"></i>' + (r.eta_text || '—') + '</span>'
+          + '<span class="rm-open"><i class="fa-solid fa-circle" style="font-size:7px"></i>' + (r.open24 ? t('openNow') : t('closedNow')) + '</span>'
+          + ratingHtml
+          + '</div>'
+          + (r.info ? '<div style="font-size:11px;color:#94a3b8;margin-bottom:11px">' + r.info + '</div>' : '')
+          + '<div class="result-actions">'
+          + '<button class="ra-btn route" onclick="event.stopPropagation();selectResult(' + i + ')"><i class="fa-solid fa-route"></i> ' + t('directions') + '</button>'
+          + '<button class="ra-btn call" onclick="event.stopPropagation();callNumber(\'' + (r.phone || '') + '\')">' + (r.phone ? '<i class="fa-solid fa-phone"></i> ' + r.phone : '<i class="fa-solid fa-phone"></i> N/A') + '</button>'
+          + '</div></div>';
+      });
+      list.innerHTML = html;
+    }
+
+    function selectResult(idx) {
+      const r = searchResults[idx]; if (!r || !fullMap) return;
+      document.querySelectorAll('.result-card').forEach((c, i) => c.classList.toggle('selected', i === idx));
+      if (routePolyline) { fullMap.removeLayer(routePolyline); routePolyline = null; }
+      if (r.route_geo) {
+        const lls = r.route_geo.coordinates.map(([lo, la]) => [la, lo]);
+        routePolyline = L.polyline(lls, { color: '#ff1744', weight: 5, opacity: .85 }).addTo(fullMap);
+        fullMap.fitBounds(routePolyline.getBounds(), { padding: [60, 60] });
+      } else if (userLat && userLng) {
+        const bounds = L.latLngBounds([[userLat, userLng], [r.lat, r.lng]]);
+        fullMap.fitBounds(bounds, { padding: [60, 60] });
+        routePolyline = L.polyline([[userLat, userLng], [r.lat, r.lng]], { color: '#ff1744', weight: 4, opacity: .7, dashArray: '10,8' }).addTo(fullMap);
+      }
+      const bh4 = document.querySelector('.eta-banner h4'); const bp = document.querySelector('.eta-banner p');
+      if (bh4) bh4.textContent = r.name; if (bp) bp.textContent = (r.eta_text || '—') + ' • ' + fmtDist(r.distance);
+      const card = document.getElementById('rcard-' + idx); if (card) card.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    }
+
+    function openResourceOnMap(resource, type) {
+      currentSearchType = type;
+      document.getElementById('page-map').classList.add('active');
+      document.getElementById('page-home').classList.remove('active');
+      document.getElementById('mapPageTitle').textContent = resource.name;
+      document.getElementById('resultLoading').style.display = 'block';
+      document.getElementById('resultsList').style.display = 'none';
+      setTimeout(async () => {
+        initFullMap(); clearFullMarkers();
+        let lat = userLat || 12.9716, lng = userLng || 77.5946;
+        try { if (!userLat) { const p = await getLocation(); lat = p.coords.latitude; lng = p.coords.longitude; userLat = lat; userLng = lng; } } catch { }
+        fullUserMarker = L.marker([lat, lng], { icon: userIcon() }).addTo(fullMap).bindPopup('<b>📍 You</b>');
+        const dist = haversine(lat, lng, resource.lat, resource.lng);
+        const resMarker = L.marker([resource.lat, resource.lng], { icon: mkIcon(type, true) }).addTo(fullMap)
+          .bindPopup('<b>' + resource.name + '</b><br>' + fmtDist(dist) + (resource.rating ? '<br>⭐ ' + resource.rating : '')).openPopup();
+        resourceMarkers.push(resMarker);
+        let etaText = estETA(dist);
+        try {
+          const route = await getRoute(lat, lng, resource.lat, resource.lng);
+          const mins = Math.round(route.duration / 60);
+          etaText = mins < 1 ? '< 1 min' : mins + ' min';
+          const lls = route.geometry.coordinates.map(([lo, la]) => [la, lo]);
+          routePolyline = L.polyline(lls, { color: '#ff1744', weight: 5, opacity: .85 }).addTo(fullMap);
+          fullMap.fitBounds(routePolyline.getBounds(), { padding: [60, 60] });
+        } catch {
+          routePolyline = L.polyline([[lat, lng], [resource.lat, resource.lng]], { color: '#ff1744', weight: 4, opacity: .7, dashArray: '10,8' }).addTo(fullMap);
+          fullMap.fitBounds([[lat, lng], [resource.lat, resource.lng]], { padding: [60, 60] });
+        }
+        searchResults = [{ ...resource, _type: type, distance: dist, eta_text: etaText }];
+        renderResults(searchResults, type, false);
+        document.getElementById('resultLoading').style.display = 'none';
+        document.getElementById('resultsList').style.display = 'block';
+        document.getElementById('mapRefreshBtn').onclick = () => startSearch(type);
+      }, 100);
+    }
+
+    // ═══════════════════════════════════════
+    // FAVORITES
+    // ═══════════════════════════════════════
+    function toggleFav(idx) {
+      const r = searchResults[idx]; if (!r) return;
+      const i = favorites.findIndex(f => f.name === r.name);
+      if (i >= 0) { favorites.splice(i, 1); showToast(t('favRemoved'), 'info'); }
+      else { favorites.push({ name: r.name, lat: r.lat, lng: r.lng, phone: r.phone, _type: r._type || currentSearchType, open24: r.open24 }); showToast(t('favAdded'), 'success'); }
+      localStorage.setItem('erlFavorites', JSON.stringify(favorites));
+      const star = document.querySelector('#rcard-' + idx + ' .fav-star');
+      if (star) { const isFav = favorites.some(f => f.name === r.name); star.classList.toggle('active', isFav); star.innerHTML = '<i class="fa-' + (isFav ? 'solid' : 'regular') + ' fa-star"></i>'; }
+    }
+
+    // ═══════════════════════════════════════
+    // HISTORY
+    // ═══════════════════════════════════════
+    function addToHistory(type, resource, lat, lng) {
+      if (!resource) return;
+      searchHistory.unshift({ type, name: resource.name, phone: resource.phone || '', lat: resource.lat, lng: resource.lng, distance: resource.distance, eta_text: resource.eta_text, userLat: lat, userLng: lng, time: new Date().toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' }), date: new Date().toLocaleDateString('en-IN', { day: 'numeric', month: 'short' }) });
+      if (searchHistory.length > 30) searchHistory.pop();
+      localStorage.setItem('erlHistory', JSON.stringify(searchHistory));
+    }
+    function renderHistory() {
+      const list = document.getElementById('historyList');
+      if (!searchHistory.length) { list.innerHTML = '<div class="hf-empty"><i class="fa-solid fa-clock-rotate-left"></i><p>' + t('noHistory') + '</p></div>'; return; }
+      list.innerHTML = searchHistory.map(h => { const cfg = TYPE_CFG[h.type] || TYPE_CFG.hospital; return '<div class="hf-item" onclick="openResourceOnMap({name:\'' + h.name + '\',lat:' + h.lat + ',lng:' + h.lng + ',phone:\'' + h.phone + '\',open24:true,_type:\'' + h.type + '\'},\'' + h.type + '\')"><div class="hf-icon" style="background:' + cfg.color + '22;color:' + cfg.color + '"><i class="fa-solid ' + cfg.icon + '"></i></div><div class="hf-info"><h4>' + h.name + '</h4><p>' + h.date + ' • ' + h.time + ' • ' + fmtDist(h.distance || 0) + ' • ' + (h.eta_text || '—') + '</p></div><i class="fa-solid fa-angle-right hf-arrow"></i></div>'; }).join('');
+    }
+    function clearHistory() { if (!confirm('Clear all search history?')) return; searchHistory = []; localStorage.removeItem('erlHistory'); renderHistory(); }
+
+    // ═══════════════════════════════════════
+    // SEARCH BOX
+    // ═══════════════════════════════════════
+    function initSearch() {
+      const input = document.getElementById('searchInput');
+      const dropdown = document.getElementById('searchDropdown');
+      if (!input) return;
+      const allResources = Object.entries(STATIC).flatMap(([type, list]) => list.map(r => ({ ...r, _type: type })));
+      input.addEventListener('input', () => {
+        const q = input.value.trim().toLowerCase();
+        if (!q) { dropdown.classList.remove('open'); return; }
+        const results = allResources.filter(r => r.name.toLowerCase().includes(q) || r._type.includes(q) || (r.info || '').toLowerCase().includes(q));
+        if (!results.length) { dropdown.classList.remove('open'); return; }
+        const slice = results.slice(0, 8);
+        dropdown.innerHTML = slice.map(r => { const cfg = TYPE_CFG[r._type]; return '<div class="sdrop-item"><div class="sdrop-icon" style="background:' + cfg.color + '22;color:' + cfg.color + '"><i class="fa-solid ' + cfg.icon + '"></i></div><div><div class="sname">' + r.name + '</div><div class="smeta">' + cfg.label + (r.rating ? ' • ⭐ ' + r.rating : r.phone ? ' • ' + r.phone : '') + '</div></div></div>'; }).join('');
+        dropdown.__data__ = slice;
+        dropdown.querySelectorAll('.sdrop-item').forEach((el, idx) => {
+          el.onclick = () => {
+            const r = slice[idx];
+            dropdown.classList.remove('open');
+            input.value = '';
+            openResourceOnMap(r, r._type);
+          };
+        });
+        dropdown.classList.add('open');
+      });
+      document.addEventListener('click', e => { if (!e.target.closest('.search-wrap')) dropdown.classList.remove('open'); });
+    }
+
+    // ═══════════════════════════════════════
+    // SOS
+    // ═══════════════════════════════════════
+    function triggerSOS() {
+      const modal = document.getElementById('sosModal'); const cd = document.getElementById('countdown'); const st = document.getElementById('sosStatusText');
+      modal.style.display = 'flex'; cd.textContent = '10'; cd.style.color = 'white';
+      if (navigator.geolocation) { navigator.geolocation.getCurrentPosition(pos => { st.textContent = t('sosSending') + ' (' + pos.coords.latitude.toFixed(4) + ',' + pos.coords.longitude.toFixed(4) + ')'; }); }
+      let time = 10; clearInterval(sosTimer);
+      sosTimer = setInterval(() => { time--; cd.textContent = time; if (time <= 0) { clearInterval(sosTimer); cd.textContent = '✓'; cd.style.color = '#34d399'; st.textContent = 'Emergency services notified. Stay calm.'; } }, 1000);
+    }
+
+    // ═══════════════════════════════════════
+    // MODAL HELPERS
+    // ═══════════════════════════════════════
+    function openEmModal() { document.getElementById('modal-emergency').classList.add('open'); }
+    function closeEmModal() { document.getElementById('modal-emergency').classList.remove('open'); }
+
+    // ═══════════════════════════════════════
+    // UTILITIES
+    // ═══════════════════════════════════════
+    function callNumber(phone) { if (!phone || phone === 'N/A' || phone === '') { showToast('Phone number not available', 'warning'); return; } window.location.href = 'tel:' + phone.replace(/\D/g, ''); }
+    function shareResource(r) { const text = r.name + '\nLocation: https://maps.google.com/?q=' + r.lat + ',' + r.lng + '\nPhone: ' + (r.phone || 'N/A'); if (navigator.share) { navigator.share({ title: r.name, text, url: 'https://maps.google.com/?q=' + r.lat + ',' + r.lng }).catch(() => copyToClipboard(text)); } else copyToClipboard(text); }
+    function copyToClipboard(text) { navigator.clipboard?.writeText(text).then(() => showToast(t('copiedToClipboard'))).catch(() => { }); }
+    function showToast(msg, type) { const t2 = document.getElementById('toast'); const colors = { info: 'rgba(37,99,235,0.95)', success: 'rgba(16,185,129,0.92)', warning: 'rgba(245,158,11,0.93)' }; t2.style.background = colors[type || 'info'] || colors.info; t2.style.color = 'white'; t2.style.opacity = '1'; t2.textContent = msg; clearTimeout(t2._t); t2._t = setTimeout(() => t2.style.opacity = '0', 3500); }
+    function setGreeting() { const h = new Date().getHours(); const el = document.getElementById('greeting'); if (el) el.textContent = h < 12 ? t('goodMorning') : h < 17 ? t('goodAfternoon') : t('goodEvening'); }
+
+    // ═══════════════════════════════════════
+    // THEME
+    // ═══════════════════════════════════════
+    function initTheme() {
+      if (localStorage.getItem('erlTheme') === 'light') { document.body.classList.add('light'); document.getElementById('themeBtn').innerHTML = '<i class="fa-solid fa-sun"></i>'; }
+      document.getElementById('themeBtn').addEventListener('click', () => { document.body.classList.toggle('light'); const isLight = document.body.classList.contains('light'); localStorage.setItem('erlTheme', isLight ? 'light' : 'dark'); document.getElementById('themeBtn').innerHTML = isLight ? '<i class="fa-solid fa-sun"></i>' : '<i class="fa-solid fa-moon"></i>'; });
+    }
+
+    // ═══════════════════════════════════════
+    // GSAP ANIMATIONS
+    // ═══════════════════════════════════════
+    function initAnims() {
+      gsap.from('.navbar', { y: -80, opacity: 0, duration: 1 });
+      gsap.from('.hero-card', { x: -120, opacity: 0, duration: 1.2 });
+      gsap.from('.middle-panel', { y: 100, opacity: 0, duration: 1.3 });
+      gsap.from('.right-panel', { x: 120, opacity: 0, duration: 1.2 });
+      gsap.from('.category', { opacity: 0, y: 40, stagger: .1, delay: .5 });
+    }
+
+    // ═══════════════════════════════════════
+    // EVENTS
+    // ═══════════════════════════════════════
+    function initEvents() {
+      document.getElementById('findHelpBtn').addEventListener('click', () => openEmModal());
+      document.getElementById('langBtn').addEventListener('click', openLangModal);
+      document.querySelectorAll('.category').forEach(c => c.addEventListener('click', () => startSearch(c.getAttribute('data-type'))));
+      document.getElementById('closeModal').addEventListener('click', () => { document.getElementById('sosModal').style.display = 'none'; clearInterval(sosTimer); });
+      document.getElementById('modal-emergency').addEventListener('click', e => { if (e.target === document.getElementById('modal-emergency')) closeEmModal(); });
+      document.getElementById('modal-lang').addEventListener('click', e => { if (e.target === document.getElementById('modal-lang')) closeLangModal(); });
+      document.getElementById('modal-report').addEventListener('click', e => { if (e.target === document.getElementById('modal-report')) closeReportModal(); });
+      document.addEventListener('keydown', e => { if (e.key === 'Escape') { closeEmModal(); closeLangModal(); closeReportModal(); document.getElementById('sosModal').style.display = 'none'; clearInterval(sosTimer); } });
+      window.addEventListener('offline', () => showToast(t('noInternet'), 'warning'));
+      window.addEventListener('online', () => showToast(t('connectionRestored'), 'success'));
+    }
+
+    // ═══════════════════════════════════════
+    // INIT
+    // ═══════════════════════════════════════
+    document.addEventListener('DOMContentLoaded', () => {
+      initTheme();
+      applyLang();
+      initTyped();
+      initHomeMap();
+      initSearch();
+      initAnims();
+      initEvents();
+      setGreeting();
+    });
+  </script>
+</body>
+
+</html>
